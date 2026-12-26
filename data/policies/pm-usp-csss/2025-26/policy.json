@@ -1,0 +1,166 @@
+{
+  "policy": {
+    "stable_id": "pm-usp-csss",
+    "name": "PM-USP Central Sector Scheme of Scholarship for College and University Students",
+    "authority": "Ministry of Education, Department of Higher Education",
+    "jurisdiction": "India",
+    "description": "PM-USP Central Sector Scheme of Scholarship for College and University Students",
+    "source_urls": [
+      "https://www.education.gov.in/sites/upload_files/mhrd/files/upload_document/FAQs_PM_USP2526.pdf",
+      "https://www.education.gov.in/sites/upload_files/mhrd/files/upload_document/PM_USP_CSSS_guidelines.pdf"
+    ]
+  },
+  "version": {
+    "version": "2025-26-v1",
+    "academic_year": "2025-26",
+    "limitations": "Fresh applications only. Board list membership and recognition are supplied as synthetic facts. Renewal, ranking, document readiness and award decisions are excluded. Official FAQ was accessed through the research index; direct PDF retrieval returned 404. Guideline applicability and evidence need independent review.",
+    "sources": [
+      {
+        "key": "faq",
+        "url": "https://www.education.gov.in/sites/upload_files/mhrd/files/upload_document/FAQs_PM_USP2526.pdf",
+        "retrieved_at": "2026-12-25",
+        "sha256": null
+      },
+      {
+        "key": "guidelines",
+        "url": "https://www.education.gov.in/sites/upload_files/mhrd/files/upload_document/PM_USP_CSSS_guidelines.pdf",
+        "retrieved_at": "2026-12-25",
+        "sha256": null
+      }
+    ],
+    "evidence": [
+      {
+        "key": "Q1",
+        "source_key": "faq",
+        "section": "Question 1",
+        "page": 1,
+        "excerpt": "Fresh applicants must meet the board percentile, course, income and non-duplication conditions. Diploma and gap-year applicants are excluded.",
+        "notes": "Paraphrase of indexed official document; direct download unavailable. Pending human review."
+      },
+      {
+        "key": "Q10",
+        "source_key": "faq",
+        "section": "Question 10",
+        "page": 2,
+        "excerpt": "Fresh applicants must be on the board top-percentile list and enter the first year of regular graduation.",
+        "notes": "Paraphrase of indexed official document; direct download unavailable. Pending human review."
+      },
+      {
+        "key": "guideline-4",
+        "source_key": "guidelines",
+        "section": "Section 4",
+        "page": null,
+        "excerpt": "Section 4 requires study at an institution recognized by the relevant regulatory body.",
+        "notes": "Paraphrase of indexed official document; direct download unavailable. Pending human review."
+      },
+      {
+        "key": "Q19",
+        "source_key": "faq",
+        "section": "Question 19",
+        "page": null,
+        "excerpt": "Fresh applications list the class XII marksheet, income certificate and applicable category or disability certificates. Renewals list the previous year marksheet.",
+        "notes": "Documentation is separate from eligibility; paraphrased indexed FAQ."
+      },
+      {
+        "key": "Q5",
+        "source_key": "faq",
+        "section": "Question 5",
+        "page": 1,
+        "excerpt": "Renewal requires at least 50 percent marks and 75 percent attendance, subject to the scheme conditions.",
+        "notes": "Renewal is outside the fresh application engine; paraphrased indexed FAQ."
+      }
+    ],
+    "rules": [
+      {
+        "key": "income",
+        "definition": {
+          "attribute": "annual_family_income_inr",
+          "op": "lte",
+          "value": 450000
+        },
+        "evidence_key": "Q1"
+      },
+      {
+        "key": "board-list",
+        "definition": {
+          "attribute": "class12_top20_list",
+          "op": "eq",
+          "value": true
+        },
+        "evidence_key": "Q10"
+      },
+      {
+        "key": "regular",
+        "definition": {
+          "attribute": "regular_course",
+          "op": "eq",
+          "value": true
+        },
+        "evidence_key": "Q1"
+      },
+      {
+        "key": "recognized",
+        "definition": {
+          "attribute": "recognized_institution",
+          "op": "eq",
+          "value": true
+        },
+        "evidence_key": "guideline-4"
+      },
+      {
+        "key": "other",
+        "definition": {
+          "attribute": "other_scholarship",
+          "op": "eq",
+          "value": false
+        },
+        "evidence_key": "Q1"
+      },
+      {
+        "key": "reimbursement",
+        "definition": {
+          "attribute": "fee_reimbursement",
+          "op": "eq",
+          "value": false
+        },
+        "evidence_key": "Q1"
+      },
+      {
+        "key": "degree",
+        "definition": {
+          "attribute": "diploma_course",
+          "op": "eq",
+          "value": false
+        },
+        "evidence_key": "Q1"
+      },
+      {
+        "key": "gap",
+        "definition": {
+          "attribute": "gap_after_class12",
+          "op": "eq",
+          "value": false
+        },
+        "evidence_key": "Q1"
+      },
+      {
+        "key": "first-year",
+        "definition": {
+          "attribute": "first_year",
+          "op": "eq",
+          "value": true
+        },
+        "evidence_key": "Q10"
+      },
+      {
+        "key": "recent-class12",
+        "evidence_key": "Q10",
+        "definition": {
+          "op": "eq",
+          "attribute": "class12_last_academic_year",
+          "value": true
+        }
+      }
+    ]
+  }
+}

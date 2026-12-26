@@ -1,0 +1,194 @@
+{
+  "policy": {
+    "stable_id": "ugc-national-postgraduate",
+    "name": "National Scholarship for Postgraduate Studies",
+    "authority": "University Grants Commission",
+    "jurisdiction": "India",
+    "description": "UGC fresh applicant criteria and 2026-27 institution note.",
+    "source_urls": [
+      "https://scholarships.gov.in/public/schemeGuidelines/Guidelines_NATIONAL_SCHOLARSHIP_FOR_POSTGRADUATE_STUDIES_UGC_2324.pdf"
+    ]
+  },
+  "version": {
+    "version": "2026-27-v1",
+    "academic_year": "2026-27",
+    "limitations": "Fresh application draft. The final-page Special Note identifies 2026–27. Selection, renewal, award and concurrent benefit restrictions after selection are separate. An existing benefit must be declared and relinquished if awarded. Authenticate the supplied copy and check institutional and course applicability before publishing.",
+    "sources": [
+      {
+        "key": "guidelines",
+        "url": "https://scholarships.gov.in/public/schemeGuidelines/Guidelines_NATIONAL_SCHOLARSHIP_FOR_POSTGRADUATE_STUDIES_UGC_2324.pdf",
+        "retrieved_at": "2026-12-25",
+        "sha256": "f27d78ed021e88d910ae2aca039092aacf9e054769e8140f8e8a4b39ec206a47",
+        "local_document": {
+          "document_id": "f27d78ed021e88d910ae2aca039092aacf9e054769e8140f8e8a4b39ec206a47",
+          "original_filename": "Guidelines_NATIONAL_SCHOLARSHIP_FOR_POSTGRADUATE_STUDIES_UGC_2324.pdf",
+          "stored_filename": "source.pdf",
+          "storage_path": "policy_documents/f27d78ed021e88d910ae2aca039092aacf9e054769e8140f8e8a4b39ec206a47/source.pdf",
+          "sha256": "f27d78ed021e88d910ae2aca039092aacf9e054769e8140f8e8a4b39ec206a47",
+          "size_bytes": 837029,
+          "page_count": 8,
+          "ingestion_timestamp": "2026-12-25T20:12:25.018177Z",
+          "provenance": "project_owner_supplied",
+          "verification_status": "HUMAN_REVIEW_REQUIRED",
+          "uncertain_pages": [],
+          "document_type": "guidelines",
+          "scheme": "National Scholarship for Postgraduate Studies",
+          "issuing_authority": "University Grants Commission",
+          "academic_year": "2026-27",
+          "publication_date": "2021",
+          "official_url": "https://scholarships.gov.in/public/schemeGuidelines/Guidelines_NATIONAL_SCHOLARSHIP_FOR_POSTGRADUATE_STUDIES_UGC_2324.pdf"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "key": "institution",
+        "source_key": "guidelines",
+        "page": 8,
+        "section": "Special Note",
+        "excerpt": "The eligibility criteria of HEIs as was followed in the Academic Year 2025-26 may be continued in the Academic Year 2026-27 i.e. the scholarships under this scheme shall be available for pursuing PG degree programme in the following types of institutions only:: 1. Universities/Colleges/Institutions included under Section 2(f) of UGC Act, 1956. 2. Deemed to be Universities under Section 3 of the UGC Act 1956.. 3. Institutions fully funded by Central or State Governments and empowered to award Degrees. 4. Institutions of National Importance.",
+        "notes": "Use the 2026–27 institution list in the final-page Special Note; confirm with UGC before approval."
+      },
+      {
+        "key": "prior-ug",
+        "source_key": "guidelines",
+        "page": 2,
+        "section": "Introduction",
+        "excerpt": "The scholarship is open to those students who have acquired a recognized Undergraduate Degree from an Institution which is recognized under Section 2(f) or Section 3 of UGC Act, 1956 or is authorized to award specified degrees as per section 22(1) of the UGC Act.",
+        "notes": "Fresh application eligibility."
+      },
+      {
+        "key": "first-degree",
+        "source_key": "guidelines",
+        "page": 2,
+        "section": "2(i)(1)",
+        "excerpt": "The scholarship is available to the students for the first PG Degree programme only.",
+        "notes": "Fresh application eligibility."
+      },
+      {
+        "key": "first-year",
+        "source_key": "guidelines",
+        "page": 2,
+        "section": "2(i)(2)",
+        "excerpt": "Only the students, who are already admitted in the first year of PG degree programme in an eligible university/college/institution, (hereinafter referred to as the ‘Institution’), are eligible to apply.",
+        "notes": "Fresh application eligibility."
+      },
+      {
+        "key": "age",
+        "source_key": "guidelines",
+        "page": 2,
+        "section": "2(i)(4)",
+        "excerpt": "Only students who are below the age of 30 years of age as on the date of admission in the first semester/year of a PG programme are eligible to apply under these schemes.",
+        "notes": "Fresh application eligibility."
+      },
+      {
+        "key": "regular",
+        "source_key": "guidelines",
+        "page": 3,
+        "section": "2(i)(5)",
+        "excerpt": "The scholarship is available only for students who are admitted to PG degree programme through ‘Regular/Full Time’ mode.",
+        "notes": "Fresh application eligibility."
+      },
+      {
+        "key": "recognized-course",
+        "source_key": "guidelines",
+        "page": 3,
+        "section": "2(i)(6)",
+        "excerpt": "The scholarship is available only for students who are pursuing recognized PG degree programmes leading to specified PG degrees notified by UGC from time to time i.e. the nomenclature and duration of course should be as per UGC Notification on Specification of Degrees, 2014, as amended from time to time.",
+        "notes": "Fresh application eligibility."
+      },
+      {
+        "key": "disclosure",
+        "source_key": "guidelines",
+        "page": 4,
+        "section": "2(iii)(iii)",
+        "excerpt": "In case a student is already in receipt of any scholarship/fellowship, he/she is still eligible to apply under the scheme subject to the condition that it is declared in his/her application.",
+        "notes": "Existing benefit may be declared at application; relinquishment is a separate condition after selection."
+      }
+    ],
+    "rules": [
+      {
+        "key": "institution",
+        "evidence_key": "institution",
+        "definition": {
+          "attribute": "ugc_eligible_institution",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "key": "prior-ug",
+        "evidence_key": "prior-ug",
+        "definition": {
+          "attribute": "recognized_undergraduate_degree",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "key": "first-degree",
+        "evidence_key": "first-degree",
+        "definition": {
+          "attribute": "first_degree_at_level",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "key": "first-year",
+        "evidence_key": "first-year",
+        "definition": {
+          "attribute": "first_year",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "key": "age",
+        "evidence_key": "age",
+        "definition": {
+          "attribute": "age_at_admission_years",
+          "op": "lt",
+          "value": 30
+        }
+      },
+      {
+        "key": "regular",
+        "evidence_key": "regular",
+        "definition": {
+          "attribute": "regular_course",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "key": "recognized-course",
+        "evidence_key": "recognized-course",
+        "definition": {
+          "attribute": "recognized_degree_programme",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "key": "disclosure",
+        "evidence_key": "disclosure",
+        "definition": {
+          "op": "when",
+          "children": [
+            {
+              "op": "eq",
+              "attribute": "other_scholarship",
+              "value": true
+            },
+            {
+              "op": "eq",
+              "attribute": "other_scholarship_declared",
+              "value": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

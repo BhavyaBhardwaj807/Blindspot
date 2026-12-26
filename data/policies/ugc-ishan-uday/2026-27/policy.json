@@ -1,0 +1,237 @@
+{
+  "policy": {
+    "stable_id": "ugc-ishan-uday",
+    "name": "Ishan Uday Special Scholarship Scheme for North Eastern Region",
+    "authority": "University Grants Commission",
+    "jurisdiction": "India",
+    "description": "UGC fresh applicant criteria and 2026-27 institution note.",
+    "source_urls": [
+      "https://scholarships.gov.in/public/schemeGuidelines/Guidelines_ISHAN%20UDAY_2324.pdf"
+    ]
+  },
+  "version": {
+    "version": "2026-27-v1",
+    "academic_year": "2026-27",
+    "limitations": "Fresh application draft. The final-page Special Note identifies 2026–27. Selection, renewal, award and concurrent benefit restrictions after selection are separate. An existing benefit must be declared and relinquished if awarded. Authenticate the supplied copy and check institutional and course applicability before publishing.",
+    "sources": [
+      {
+        "key": "guidelines",
+        "url": "https://scholarships.gov.in/public/schemeGuidelines/Guidelines_ISHAN%20UDAY_2324.pdf",
+        "retrieved_at": "2026-12-25",
+        "sha256": "58a6175f9c5e136ab56e9346fc24497df9d50f58ce9bc47764872cb1bd887b91",
+        "local_document": {
+          "document_id": "58a6175f9c5e136ab56e9346fc24497df9d50f58ce9bc47764872cb1bd887b91",
+          "original_filename": "Guidelines_ISHAN UDAY_2324.pdf",
+          "stored_filename": "source.pdf",
+          "storage_path": "policy_documents/58a6175f9c5e136ab56e9346fc24497df9d50f58ce9bc47764872cb1bd887b91/source.pdf",
+          "sha256": "58a6175f9c5e136ab56e9346fc24497df9d50f58ce9bc47764872cb1bd887b91",
+          "size_bytes": 1119024,
+          "page_count": 6,
+          "ingestion_timestamp": "2026-12-25T20:12:24.832747Z",
+          "provenance": "project_owner_supplied",
+          "verification_status": "HUMAN_REVIEW_REQUIRED",
+          "uncertain_pages": [],
+          "document_type": "guidelines",
+          "scheme": "Ishan Uday Special Scholarship Scheme for North Eastern Region",
+          "issuing_authority": "University Grants Commission",
+          "academic_year": "2026-27",
+          "publication_date": "2021",
+          "official_url": "https://scholarships.gov.in/public/schemeGuidelines/Guidelines_ISHAN%20UDAY_2324.pdf"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "key": "institution",
+        "source_key": "guidelines",
+        "page": 6,
+        "section": "Special Note",
+        "excerpt": "The eligibility criteria of HEIs as was followed in the Academic Year 2025-26 may be continued in the Academic Year 2026-27 i.e. the scholarship will be available for pursuing UG degree programme in the following types of institutions only: 1. Universities/Colleges/Institutes included under section 2(f) of UGC Act, 1956. 2. Deemed to be Universities under section 3 of the UGC Act 1956. 3. Institutions fully funded by Central or State Governments and empowered to award Degrees. 4. Institutions of National Importance.",
+        "notes": "Use the 2026–27 institution list in the final-page Special Note; confirm with UGC before approval.",
+        "printed_page": "6"
+      },
+      {
+        "key": "school",
+        "source_key": "guidelines",
+        "page": 2,
+        "section": "2(I)",
+        "excerpt": "The scholarship is open to those students who have passed Class XII or equivalent examination from a school situated within NER through a recognized Board of Education including Central Board of Secondary Education (CBSE), Indian Certificate of Secondary Education (ICSE), National Institute of Open Schooling (NIOS).",
+        "notes": "Fresh application eligibility.",
+        "printed_page": "2"
+      },
+      {
+        "key": "recognized-course",
+        "source_key": "guidelines",
+        "page": 2,
+        "section": "2(II)",
+        "excerpt": "The scholarship is available for those students only, who are pursuing a recognized UG degree programmes as specified and notified by UGC from time to time.",
+        "notes": "Fresh application eligibility.",
+        "printed_page": "2"
+      },
+      {
+        "key": "first-year",
+        "source_key": "guidelines",
+        "page": 2,
+        "section": "2(III)",
+        "excerpt": "Only the students, who are already admitted in the first year of UG degree programme in an eligible university/college/institution within India, are eligible to apply.",
+        "notes": "Fresh application eligibility.",
+        "printed_page": "2"
+      },
+      {
+        "key": "first-degree",
+        "source_key": "guidelines",
+        "page": 2,
+        "section": "2(IV)",
+        "excerpt": "The scholarship is available to the students for first UG Degree only.",
+        "notes": "Fresh application eligibility.",
+        "printed_page": "2"
+      },
+      {
+        "key": "regular",
+        "source_key": "guidelines",
+        "page": 3,
+        "section": "2(VII)",
+        "excerpt": "The scholarship is available for students who are admitted in UG degree programme through ‘Regular/Full Time’ mode only.",
+        "notes": "Fresh application eligibility.",
+        "printed_page": "3"
+      },
+      {
+        "key": "management",
+        "source_key": "guidelines",
+        "page": 3,
+        "section": "2(VIII)",
+        "excerpt": "Students gaining admission through ‘Management Quota’ are not eligible to apply.",
+        "notes": "Fresh application eligibility.",
+        "printed_page": "3"
+      },
+      {
+        "key": "income",
+        "source_key": "guidelines",
+        "page": 3,
+        "section": "2(IX)",
+        "excerpt": "The income of the parents of the student should be below Rs. 04.50 lakh per annum.",
+        "notes": "Fresh application eligibility.",
+        "printed_page": "3"
+      },
+      {
+        "key": "domicile",
+        "source_key": "guidelines",
+        "page": 3,
+        "section": "2(X)",
+        "excerpt": "Student should have a valid Domicile Certificate of any State of NER.",
+        "notes": "Fresh application eligibility.",
+        "printed_page": "3"
+      },
+      {
+        "key": "disclosure",
+        "source_key": "guidelines",
+        "page": 3,
+        "section": "4",
+        "excerpt": "In case, a candidate is already in receipt of any scholarship/fellowship, he/she is still eligible to apply under these schemes subject to the condition that it is declared in his/her application.",
+        "notes": "Existing benefit may be declared at application; relinquishment is a separate condition after selection."
+      }
+    ],
+    "rules": [
+      {
+        "key": "institution",
+        "evidence_key": "institution",
+        "definition": {
+          "attribute": "ugc_eligible_institution",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "key": "school",
+        "evidence_key": "school",
+        "definition": {
+          "attribute": "class12_ner_recognized_school",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "key": "recognized-course",
+        "evidence_key": "recognized-course",
+        "definition": {
+          "attribute": "recognized_degree_programme",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "key": "first-year",
+        "evidence_key": "first-year",
+        "definition": {
+          "attribute": "first_year",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "key": "first-degree",
+        "evidence_key": "first-degree",
+        "definition": {
+          "attribute": "first_degree_at_level",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "key": "regular",
+        "evidence_key": "regular",
+        "definition": {
+          "attribute": "regular_course",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "key": "management",
+        "evidence_key": "management",
+        "definition": {
+          "attribute": "management_quota",
+          "op": "eq",
+          "value": false
+        }
+      },
+      {
+        "key": "income",
+        "evidence_key": "income",
+        "definition": {
+          "attribute": "parental_annual_income_inr",
+          "op": "lt",
+          "value": 450000
+        }
+      },
+      {
+        "key": "domicile",
+        "evidence_key": "domicile",
+        "definition": {
+          "attribute": "ner_domicile_certificate",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "key": "disclosure",
+        "evidence_key": "disclosure",
+        "definition": {
+          "op": "when",
+          "children": [
+            {
+              "op": "eq",
+              "attribute": "other_scholarship",
+              "value": true
+            },
+            {
+              "op": "eq",
+              "attribute": "other_scholarship_declared",
+              "value": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "policies": [
+    "pm-usp-csss/2025-26/policy.json",
+    "pm-usp-sssjkl/2025-26/policy.json",
+    "aicte-pragati-degree/2020-21/policy.json",
+    "aicte-pragati-diploma/2020-21/policy.json",
+    "aicte-saksham-degree/2020-21/policy.json",
+    "aicte-saksham-diploma/2020-21/policy.json",
+    "ugc-ishan-uday/2026-27/policy.json",
+    "ugc-national-postgraduate/2026-27/policy.json"
+  ]
+}

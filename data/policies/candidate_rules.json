@@ -1,0 +1,18 @@
+[
+  {
+    "scheme": "AICTE Swanath Scholarship Scheme for Students",
+    "document_id": "d9986d39167b660b814f871feca5b0accbc8ce08b6a7f95f7c5a07e4c8f6ee04",
+    "academic_year": null,
+    "pdf_page": 2,
+    "section": "2.0(2)",
+    "excerpt": "Family income from all sources should not be more than Rs. 8 lakh per annum during the financial year of the application.",
+    "candidate_rule": {
+      "attribute": "annual_family_income_inr",
+      "op": "lte",
+      "value": 800000
+    },
+    "interpretation": "Inclusive upper bound.",
+    "status": "HUMAN_REVIEW_REQUIRED",
+    "outstanding": "Confirm applicable academic year and remaining conditions before version import."
+  }
+]

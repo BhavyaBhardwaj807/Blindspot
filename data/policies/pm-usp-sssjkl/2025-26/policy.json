@@ -1,0 +1,242 @@
+{
+  "policy": {
+    "stable_id": "pm-usp-sssjkl",
+    "name": "PM-USP Special Scholarship Scheme for the Union Territories of Jammu & Kashmir and Ladakh",
+    "authority": "Ministry of Education / AICTE",
+    "jurisdiction": "India",
+    "description": "PM-USP Special Scholarship Scheme for the Union Territories of Jammu & Kashmir and Ladakh",
+    "source_urls": [
+      "https://www.education.gov.in/sites/upload_files/mhrd/files/upload_document/PM-USP-FAQs.pdf"
+    ]
+  },
+  "version": {
+    "version": "2025-26-v1",
+    "academic_year": "2025-26",
+    "limitations": "Fresh consideration only. Academic qualification, recognized diploma and qualifying admission route must be established externally. Registration, FDVC verification, category benefits and vacancy-based selection require separate review. FAQ Q15 contains a prior-year vacancy reference; applicability of lateral entry remains unresolved. Official FAQ accessed through research index; direct PDF retrieval returned 404.",
+    "sources": [
+      {
+        "key": "faq",
+        "url": "https://www.education.gov.in/sites/upload_files/mhrd/files/upload_document/PM-USP-FAQs.pdf",
+        "retrieved_at": "2026-12-25",
+        "sha256": null
+      }
+    ],
+    "evidence": [
+      {
+        "key": "Q1",
+        "source_key": "faq",
+        "section": "Question 1",
+        "page": 1,
+        "excerpt": "Domicile, annual family income and qualifying school or lateral diploma credentials are required. Category certification applies when claiming reservation.",
+        "notes": "Paraphrase of indexed official document; direct download unavailable. Pending human review."
+      },
+      {
+        "key": "Q15",
+        "source_key": "faq",
+        "section": "Question 15",
+        "page": 3,
+        "excerpt": "Lateral entry concerns eligible engineering diploma holders from recognized regional polytechnics; seat availability applies.",
+        "notes": "Paraphrase of indexed official document; direct download unavailable. Pending human review."
+      },
+      {
+        "key": "Q21",
+        "source_key": "faq",
+        "section": "Question 21",
+        "page": 4,
+        "excerpt": "Concurrent benefit from another scheme is prohibited.",
+        "notes": "Paraphrase of indexed official document; direct download unavailable. Pending human review."
+      },
+      {
+        "key": "Q25",
+        "source_key": "faq",
+        "section": "Question 25",
+        "page": 5,
+        "excerpt": "Management quota admission is ineligible.",
+        "notes": "Paraphrase of indexed official document; direct download unavailable. Pending human review."
+      },
+      {
+        "key": "Q22",
+        "source_key": "faq",
+        "section": "Question 22",
+        "page": 4,
+        "excerpt": "Counselling is the usual route, with specified government or entrance-based admissions considered subject to registration and document verification.",
+        "notes": "Paraphrase of indexed official document; direct download unavailable. Pending human review."
+      },
+      {
+        "key": "Q5",
+        "source_key": "faq",
+        "section": "Question 5",
+        "page": 1,
+        "excerpt": "The FAQ lists domicile, SSC marks and family income certificates, with category or disability certificates where applicable.",
+        "notes": "Documentation is separate from eligibility; paraphrased indexed FAQ."
+      },
+      {
+        "key": "Q10",
+        "source_key": "faq",
+        "section": "Question 10",
+        "page": 2,
+        "excerpt": "Document verification at an FDVC is required for participation in counselling.",
+        "notes": "Paraphrased indexed FAQ; verify exact applicability for other admission routes."
+      },
+      {
+        "key": "Q23",
+        "source_key": "faq",
+        "section": "Question 23",
+        "page": 5,
+        "excerpt": "Government or specified entrance-based admissions require scheme registration and FDVC eligibility verification.",
+        "notes": "Paraphrased indexed FAQ."
+      }
+    ],
+    "rules": [
+      {
+        "key": "income",
+        "definition": {
+          "attribute": "annual_family_income_inr",
+          "op": "lte",
+          "value": 800000
+        },
+        "evidence_key": "Q1"
+      },
+      {
+        "key": "domicile",
+        "definition": {
+          "attribute": "domicile",
+          "op": "in",
+          "value": [
+            "JK",
+            "Ladakh"
+          ]
+        },
+        "evidence_key": "Q1"
+      },
+      {
+        "key": "academic",
+        "definition": {
+          "attribute": "academic_qualification_met",
+          "op": "eq",
+          "value": true
+        },
+        "evidence_key": "Q1"
+      },
+      {
+        "key": "school",
+        "definition": {
+          "op": "when",
+          "children": [
+            {
+              "attribute": "lateral_entry",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "op": "all",
+              "children": [
+                {
+                  "attribute": "class12_passed",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "attribute": "class12_board",
+                  "op": "in",
+                  "value": [
+                    "JKBOSE",
+                    "CBSE"
+                  ]
+                },
+                {
+                  "attribute": "class12_school_location",
+                  "op": "in",
+                  "value": [
+                    "JK",
+                    "Ladakh"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "evidence_key": "Q1"
+      },
+      {
+        "key": "lateral",
+        "definition": {
+          "op": "when",
+          "children": [
+            {
+              "attribute": "lateral_entry",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "op": "all",
+              "children": [
+                {
+                  "attribute": "diploma_in_region",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "attribute": "engineering",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          ]
+        },
+        "evidence_key": "Q15",
+        "unresolved_reason": "FAQ Q15 refers to 2024-25 vacancies within the 2025-26 FAQ. Confirm the applicable diploma recency and lateral-entry conditions before verification."
+      },
+      {
+        "key": "other",
+        "definition": {
+          "attribute": "other_scholarship",
+          "op": "eq",
+          "value": false
+        },
+        "evidence_key": "Q21"
+      },
+      {
+        "key": "management",
+        "definition": {
+          "attribute": "management_quota",
+          "op": "eq",
+          "value": false
+        },
+        "evidence_key": "Q25"
+      },
+      {
+        "key": "route",
+        "definition": {
+          "attribute": "admission_route",
+          "op": "in",
+          "value": [
+            "counselling",
+            "government",
+            "entrance"
+          ]
+        },
+        "evidence_key": "Q22"
+      },
+      {
+        "key": "registration",
+        "evidence_key": "Q23",
+        "definition": {
+          "op": "eq",
+          "attribute": "registered_scheme",
+          "value": true
+        }
+      },
+      {
+        "key": "verification",
+        "evidence_key": "Q10",
+        "definition": {
+          "op": "eq",
+          "attribute": "document_verification_eligible",
+          "value": true
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "policy": {
+    "stable_id": "aicte-saksham-degree",
+    "name": "AICTE Saksham Scholarship Scheme for Specially-Abled Student (Degree)",
+    "authority": "AICTE",
+    "jurisdiction": "India",
+    "description": "Historical fresh applicant criteria from the July 2020 guidelines.",
+    "source_urls": []
+  },
+  "version": {
+    "version": "2020-21-v1",
+    "academic_year": "2020-21",
+    "limitations": "Historical fresh-applicant draft. Selection, renewals and documentation are separate. Independently authenticate this user-supplied copy and confirm rule interpretation before publication.",
+    "sources": [
+      {
+        "key": "guidelines",
+        "retrieved_at": "2026-12-25",
+        "sha256": "06ebed9e50a47ae76cba985ddde78cd65f19f2193b0e4c9c164fff529580474c",
+        "local_document": {
+          "document_id": "06ebed9e50a47ae76cba985ddde78cd65f19f2193b0e4c9c164fff529580474c",
+          "original_filename": "AICTE_2012_G.pdf",
+          "stored_filename": "source.pdf",
+          "storage_path": "policy_documents/06ebed9e50a47ae76cba985ddde78cd65f19f2193b0e4c9c164fff529580474c/source.pdf",
+          "sha256": "06ebed9e50a47ae76cba985ddde78cd65f19f2193b0e4c9c164fff529580474c",
+          "size_bytes": 510568,
+          "page_count": 4,
+          "ingestion_timestamp": "2026-12-25T20:12:24.525106Z",
+          "provenance": "project_owner_supplied",
+          "verification_status": "HUMAN_REVIEW_REQUIRED",
+          "uncertain_pages": [],
+          "document_type": "guidelines",
+          "scheme": "AICTE Saksham Scholarship Scheme for Specially-Abled Student (Degree)",
+          "issuing_authority": "AICTE",
+          "academic_year": "2020-21",
+          "publication_date": "2020-07",
+          "official_url": null
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "key": "income",
+        "source_key": "guidelines",
+        "page": 2,
+        "section": "2.0(3)",
+        "excerpt": "Family income from all sources should not be more than Rs. 8 lakh per annum during the current financial year.",
+        "notes": "Inclusive upper limit; income certificate reviewed separately."
+      },
+      {
+        "key": "admission",
+        "source_key": "guidelines",
+        "page": 2,
+        "section": "2.0(1)",
+        "excerpt": "The candidate should be admitted to First year of Degree level course OR Second year of Degree level course through lateral entry in any of the AICTE approved Institution of respective year.",
+        "notes": "First year or second year via lateral entry, in the specified course and approved institution."
+      },
+      {
+        "key": "disability",
+        "source_key": "guidelines",
+        "page": 2,
+        "section": "2.0(2)",
+        "excerpt": "Specially-abled student, having disability of not less than 40%.",
+        "notes": "Inclusive lower limit."
+      },
+      {
+        "key": "admission-gap",
+        "source_key": "guidelines",
+        "page": 3,
+        "section": "§8.0",
+        "excerpt": "The gap period between the year of passing the qualifying examination and the session of admission in degree course should not be more than two years.",
+        "notes": "Inclusive maximum gap."
+      },
+      {
+        "key": "assistance",
+        "source_key": "guidelines",
+        "page": 3,
+        "section": "§8.0",
+        "excerpt": "The grant of scholarship is subject to the condition that the student does not receive any financial assistance in shape of scholarship/any emoluments, salary, stipend etc. from any other source during her/ his course of study in the Institute.",
+        "notes": "Broader than concurrent scholarships alone."
+      }
+    ],
+    "rules": [
+      {
+        "key": "income",
+        "evidence_key": "income",
+        "definition": {
+          "attribute": "annual_family_income_inr",
+          "op": "lte",
+          "value": 800000
+        }
+      },
+      {
+        "key": "admission",
+        "evidence_key": "admission",
+        "definition": {
+          "op": "all",
+          "children": [
+            {
+              "attribute": "aicte_approved_institution",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "attribute": "technical_course_level",
+              "op": "eq",
+              "value": "degree"
+            },
+            {
+              "op": "any",
+              "children": [
+                {
+                  "attribute": "admission_year_of_study",
+                  "op": "eq",
+                  "value": 1
+                },
+                {
+                  "op": "all",
+                  "children": [
+                    {
+                      "attribute": "admission_year_of_study",
+                      "op": "eq",
+                      "value": 2
+                    },
+                    {
+                      "attribute": "lateral_entry",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "key": "disability",
+        "evidence_key": "disability",
+        "definition": {
+          "attribute": "disability_percentage",
+          "op": "gte",
+          "value": 40
+        }
+      },
+      {
+        "key": "admission-gap",
+        "evidence_key": "admission-gap",
+        "definition": {
+          "attribute": "qualifying_exam_gap_years",
+          "op": "lte",
+          "value": 2
+        }
+      },
+      {
+        "key": "assistance",
+        "evidence_key": "assistance",
+        "definition": {
+          "attribute": "other_financial_assistance",
+          "op": "eq",
+          "value": false
+        }
+      }
+    ]
+  }
+}
