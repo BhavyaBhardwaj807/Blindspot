@@ -4,7 +4,9 @@ import Link from "next/link";
 import {BarChart,Bar,CartesianGrid,ResponsiveContainer,XAxis,YAxis,Tooltip} from "recharts";
 import {useState} from "react";
 import {useEndpoint} from "@/lib/client";
+import {ScopeFilters,useResearchScope} from "@/lib/research-scope";
 import type {Experiment} from "@/lib/types";
+import {useDemo} from "@/components/workspace";
 import {Badge,date,Empty,label,lang,Notice,PageTitle,Panel,QueryState} from "@/components/ui";
 
 type Summary={policies:Record<string,number>;datasets:number;experiments:number;runs:Record<string,number>;
@@ -12,7 +14,17 @@ type Summary={policies:Record<string,number>;datasets:number;experiments:number;
  coverage:{languages:Record<string,number>;categories:Record<string,number>;scholarships:Record<string,number>;sample_limit:number;sampled:number}};
 const sum=(value:Record<string,number>)=>Object.values(value).reduce((a,b)=>a+b,0);
 export default function Overview(){
+ const demo=useDemo();
+ const research=useResearchScope();
+ const [left,setLeft]=useState("");
+ const [right,setRight]=useState("");
  const q=useEndpoint<Summary>("workspace/summary");
+ const analytics=useEndpoint<{counts:{planned:number;successful:number};metrics:{id:string;label:string;numerator:number;denominator:number;value:number|null}[]}>("analytics/overview?"+research.params,research.ready);
+ const models=useEndpoint<{model:string;provider:string;counts:{planned:number;median_latency_ms:number|null};metrics:{id:string;numerator:number;denominator:number}[]}[]>("analytics/models?"+research.params,research.ready);
+ const matchScope=new URLSearchParams(research.params);matchScope.delete("model");matchScope.set("left",left);matchScope.set("right",right);
+ const matched=useEndpoint<{results:{model:string;numerator:number;denominator:number;excluded:number;exclusion_reasons:Record<string,number>}[]}>("analytics/matched-models?"+matchScope,research.ready&&!!left&&!!right&&left!==right);
+ const comparisons=useEndpoint<{total:number;items:{group_type:string;status:string;scoped_members:number;recorded_members:number;members:{language:string;observed:string;response_id:string}[]}[]}>("analytics/comparison-members?"+research.params,research.ready);
+ const operations=useEndpoint<{charges:{kind:string;currency:string;amount:number}[];unknown_costs:number}>("analytics/operations?"+research.params,research.ready);
  const [dimension,setDimension]=useState<"categories"|"scholarships">("categories");
  const data=q.data;
  const rows=data?Object.entries(data.coverage[dimension]).sort((a,b)=>b[1]-a[1]).slice(0,7):[];
@@ -25,7 +37,19 @@ export default function Overview(){
  ]:[];
  return <><PageTitle kicker="Research workspace" title="Overview" description="Track policy coverage, experiment activity and findings across your workspace."
   action={<Link href="/audit-lab" className="button primary"><Plus size={16}/> New experiment</Link>}/>
+ {demo&&<Notice><strong>Exploratory pilot</strong><div>60 successful responses. Semantic evaluation stopped after 17 attempts with 14 valid and 3 rejected interpretations. Seven were undispatched. Scorable coverage was 31/60 deterministic and 28/60 hybrid. Five candidates remain provisional and none is independently confirmed. Fewer findings do not establish correctness.</div></Notice>}
  <Notice><strong>Verification is required for authoritative results.</strong> Draft policies, labels and language variants can be used for research and mock runs.</Notice>
+ <Panel title="Research scope"><ScopeFilters scope={research.scope} update={patch=>{research.update(patch);setLeft("");setRight("");}}/></Panel>
+ <Panel title="Research results" action={<Link href={"/heatmap?"+research.params} className="text-button">Explore results</Link>}><QueryState q={analytics}>
+ {analytics.data?.counts.planned?<><div className="panel-body"><p>{analytics.data.counts.successful} successful responses of {analytics.data.counts.planned} planned. Scorable coverage and accuracy use the selected evaluation revision.</p>{research.scope.draft==="true"&&<p>Draft policy results remain provisional. Independent human validation is deferred.</p>}</div><div className="metrics panel-body">{analytics.data.metrics.map(metric=><div className="metric" key={metric.id}><span className="metric-label">{metric.label}</span><div className="metric-value">{metric.value===null?"Unavailable":(100*metric.value).toFixed(1)+"%"}</div><small>{metric.numerator} / {metric.denominator}</small></div>)}</div></>:<Empty title="No live development results"/>}
+ </QueryState></Panel>
+ <Panel title="Descriptive model comparison"><QueryState q={models}>{models.data?.length?<div className="table-wrap"><table><thead><tr><th>Model</th><th>Planned</th><th>Accuracy</th><th>False exclusion</th><th>False inclusion</th><th>Evaluation coverage</th><th>Median latency</th></tr></thead><tbody>{models.data.map(model=><tr key={model.model+model.provider}><td>{model.model}</td><td>{model.counts.planned}</td>{["accuracy","false_exclusion","false_inclusion","evaluation_coverage"].map(id=>{const metric=model.metrics.find(item=>item.id===id);return <td key={id}>{metric?.denominator?metric.numerator+" / "+metric.denominator:"Unavailable"}</td>;})}<td>{model.counts.median_latency_ms==null?"Unavailable":Math.round(model.counts.median_latency_ms)+" ms"}</td></tr>)}</tbody></table></div>:<Empty title="No models in this cohort"/>}</QueryState></Panel>
+ <Panel title="Matched model comparison"><div className="panel-body spaced"><p>Pairs use the same run, frozen language variant, repetition and deterministic evaluation revision.</p><div className="form-grid">
+ {([["First model",left,setLeft],["Second model",right,setRight]] as const).map(([title,value,set])=><label key={title}>{title}<select aria-label={title} value={value} onChange={event=>set(event.target.value)}><option value="">Select model</option>{[...new Set(models.data?.map(item=>item.model))].map(name=><option key={name}>{name}</option>)}</select></label>)}</div>
+ {left&&right&&left!==right&&<QueryState q={matched}>{matched.data?.results.map(result=><div key={result.model}><strong>{result.model}</strong><p>{result.denominator?result.numerator+" / "+result.denominator+" correct":"No scorable matched pairs"} · {result.excluded} excluded</p>{Object.entries(result.exclusion_reasons).map(([reason,count])=><p className="micro muted" key={reason}>{label(reason)} · {count}</p>)}</div>)}</QueryState>}
+ </div></Panel>
+ <Panel title="Matched multilingual and counterfactual comparisons"><QueryState q={comparisons}><div className="panel-body spaced"><p>{comparisons.data?.total??0} groups in scope. Showing up to 50.</p>{comparisons.data?.items.map(group=><details key={group.group_type+group.status+JSON.stringify(group.members)}><summary>{label(group.group_type)} · {label(group.status)} · {group.scoped_members}/{group.recorded_members} members</summary>{group.members.map(m=><p key={m.response_id}>{lang(m.language)} · {m.observed??"Unavailable"} · {m.response_id}</p>)}</details>)}{!comparisons.data?.total&&<Empty title="No controlled comparisons available"/>}</div></QueryState></Panel>
+ <Panel title="Operational costs"><QueryState q={operations}><div className="panel-body">{operations.data?.charges.map((charge,i)=><p key={i}>{charge.kind} · {charge.currency} {charge.amount}</p>)}<p>Unknown cost for {operations.data?.unknown_costs??0} responses</p></div></QueryState></Panel>
  <QueryState q={q}>{data&&<>
   <div className="metrics">{stats.map(({name,value,detail,icon:Icon})=><div className="metric" key={name}><div className="metric-label">{name}<span className="metric-icon"><Icon size={15}/></span></div><div className="metric-value">{value.toLocaleString()}</div><small>{detail}</small></div>)}</div>
   <div className="grid-two overview-grid">

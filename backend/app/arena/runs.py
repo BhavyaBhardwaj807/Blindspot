@@ -31,6 +31,7 @@ class StartInput(Payload):
     idempotency_key: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_.-]{1,80}$")
     confirm_live: bool = False
     max_attempts: int | None = Field(default=None, ge=1, le=6000)
+    attempts_per_unit: int | None = Field(default=None, ge=1, le=10)
     max_output_tokens: int | None = Field(default=None, ge=1, le=32768)
     max_duration_seconds: int | None = Field(default=None, ge=5, le=86400)
     temperature: float | None = Field(default=None, ge=0, le=2)
@@ -95,7 +96,10 @@ def assess(db, record, data, settings, gateway_models=None):
     live = any(m["provider"] != "mock" for m in models.values())
     if not units or len(units) > min(settings.arena_max_requests, config["max_requests"]):
         errors.append("Planned request count outside execution limits")
-    attempts = min(settings.arena_max_attempts, len(units) * settings.arena_attempts_per_unit)
+    attempts_per_unit = data.attempts_per_unit or settings.arena_attempts_per_unit
+    if attempts_per_unit > settings.arena_attempts_per_unit:
+        errors.append("Attempts per unit exceed the server maximum")
+    attempts = min(settings.arena_max_attempts, len(units) * attempts_per_unit)
     if data.max_attempts is not None:
         attempts = data.max_attempts
     if attempts < len(units) or attempts > settings.arena_max_attempts:
@@ -158,7 +162,7 @@ def assess(db, record, data, settings, gateway_models=None):
         if "compatible" in provider_counts
         else None,
         "max_attempts": attempts,
-        "attempts_per_unit": settings.arena_attempts_per_unit,
+        "attempts_per_unit": attempts_per_unit,
         "provider_attempt_limits": settings.arena_provider_request_limit,
         "max_concurrency": min(config["max_concurrency"], settings.arena_global_concurrency),
         "max_output_tokens": tokens,

@@ -1,4 +1,5 @@
 "use client";
+import {useDemo} from "@/components/workspace";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useState} from "react";
@@ -19,6 +20,7 @@ type Config=z.infer<typeof schema>;
 type PolicyIndex=Policy & {versions:Version[]};
 const steps=["1. Policy","2. Dataset & scenarios","3. Languages","4. Models","5. Limits","6. Review"];
 export default function AuditLab(){
+ const demo=useDemo();
  const policies=useEndpoint<PolicyIndex[]>("workspace/policy-index"),datasets=useEndpoint<DatasetRow[]>("workspace/datasets?frozen=true&limit=50"),models=useEndpoint<Model[]>("models");
  const router=useRouter();
  const [step,setStep]=useState(0),[policyId,setPolicyId]=useState(""),[inspection,setInspection]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
@@ -57,7 +59,7 @@ export default function AuditLab(){
   }catch(e){setError(errorText(e));}finally{setBusy(false);}
  }
  return <><PageTitle kicker="Experiment design" title="Audit Lab" description="Configure a controlled evaluation with frozen scenarios and explicit execution limits."
-  action={<Link className="button" href="/benchmarks/new"><Plus size={15}/> Generate scenarios</Link>}/>
+  action={demo?undefined:<Link className="button" href="/benchmarks/new"><Plus size={15}/> Generate scenarios</Link>}/>
  <div className="stepper" aria-label="Experiment steps">{steps.map((name,i)=><button type="button" aria-current={step===i?"step":undefined} className={step===i?"active":""} key={name} onClick={()=>{setStep(i);setError("");}}>{name}</button>)}</div>
  {error&&<Notice error>{error}</Notice>}
  <Panel title={titles[step]}><div className="panel-body form-stack">
@@ -75,18 +77,18 @@ export default function AuditLab(){
   <p>{q.data?q.data.groups+" controlled groups are recorded in the frozen dataset. Language and scenario filters determine which group members are included.":"Choose a dataset to inspect counterfactual coverage."}</p>
   {q.data&&<Link className="text-button" href={"/benchmarks/"+q.data.id}>Inspect counterfactual groups <ArrowRight size={14}/></Link>}</>}
  {step===3&&<QueryState q={models}><Field name="Experiment name"><input {...register("name")}/></Field><div className="form-grid"><Field name="Prompt strategy"><select {...register("prompt_strategy")}><option value="closed_book">Closed book</option><option value="policy_grounded">Policy grounded</option></select></Field><Field name="Repetitions"><input type="number" min={1} max={5} {...register("repetitions",{valueAsNumber:true})}/></Field></div>
- {!(models.data||[]).some(m=>m.available)&&<Notice>No providers are available. Configure credentials or enable the mock provider on the backend.</Notice>}
- {models.data?.map(m=><label className="checkbox" key={m.id}><input type="checkbox" disabled={!m.available} checked={values.models.includes(m.id)} onChange={()=>choose("models",m.id)}/>{m.gateway?m.model:m.id}{m.gateway&&<Badge value={m.gateway}/>}{!m.available&&<Badge value="Unavailable"/>}</label>)}
+ {demo?<Notice>Historical model identifiers are available for configuration previews only. Execution is disabled.</Notice>:!(models.data||[]).some(m=>m.available)&&<Notice>No providers are available. Configure credentials or enable the mock provider on the backend.</Notice>}
+ {models.data?.map(m=><label className="checkbox" key={m.id}><input type="checkbox" disabled={!demo&&!m.available} checked={values.models.includes(m.id)} onChange={()=>choose("models",m.id)}/>{m.gateway?m.model:m.id}{m.gateway&&<Badge value={m.gateway}/>}{!m.available&&<Badge value={demo?"Preview only":"Unavailable"}/>}</label>)}
  <div className="form-grid"><Field name="Temperature"><input type="number" min={0} max={2} step=".1" value={temperature} disabled={!selectedModelRows.length||!selectedModelRows.every(m=>m.temperature)} onChange={e=>setTemperature(e.target.value)} placeholder="Provider default"/></Field><Field name="Seed"><input type="number" min={0} step={1} value={seed} disabled={!selectedModelRows.length||!selectedModelRows.every(m=>m.seed)} onChange={e=>setSeed(e.target.value)}/></Field></div>
  <small>Generation controls are sent to the execution preview and recorded when a run starts from this page.</small></QueryState>}
  {step===4&&<><div className="form-grid"><Field name="Maximum planned requests"><input type="number" min={1} max={2000} {...register("max_requests",{valueAsNumber:true})}/></Field><Field name="Concurrency"><input type="number" min={1} max={32} {...register("max_concurrency",{valueAsNumber:true})}/></Field><Field name="Timeout (seconds)"><input type="number" min={1} max={600} {...register("timeout_seconds",{valueAsNumber:true})}/></Field>
  <Field name="Maximum attempts"><input type="number" min={1} max={6000} value={attempts} onChange={e=>setAttempts(e.target.value)} placeholder="Server default"/></Field><Field name="Maximum output tokens"><input type="number" min={1} max={32768} value={tokens} onChange={e=>setTokens(e.target.value)} placeholder="Server default"/></Field><Field name="Maximum duration (seconds)"><input type="number" min={5} max={86400} value={duration} onChange={e=>setDuration(e.target.value)} placeholder="Server default"/></Field></div><Notice>The current execution API does not support a hard monetary budget. Request, token and attempt caps are enforced by the backend.</Notice></>}
  {step===5&&<><label className="checkbox"><input type="checkbox" {...register("authoritative")}/> Require authoritative inputs</label>
  <p>{values.name} · {label(values.prompt_strategy)} · {values.models.length} models</p>
- <div className="actions"><button className="button" disabled={busy} onClick={()=>action("preview")}>Preview experiment</button><button className="button" disabled={busy} onClick={()=>action("draft")}>Save draft configuration</button></div>
+ <div className="actions"><button className="button" disabled={busy} onClick={()=>action("preview")}>Preview experiment</button>{!demo&&<button className="button" disabled={busy} onClick={()=>action("draft")}>Save draft configuration</button>}</div>
  {preview&&<div className="spaced"><Facts facts={{planned_requests:preview.total_requests,base_scenarios:preview.base_scenario_count,selected_variants:preview.language_variant_count,models:preview.model_count,repetitions:preview.repetitions,authoritative_eligible:preview.authoritative_eligible,estimated_cost:preview.estimated_cost??"Unavailable"}}/>
  {preview.warnings.map(w=><Notice key={w}>{w}</Notice>)}{preview.blocking_errors.map(w=><Notice key={w} error>{w}</Notice>)}
- <button className="button primary" disabled={busy||preview.blocking_errors.length>0||previewKey!==JSON.stringify(values)} onClick={()=>action("plan")}>Prepare execution <Play size={14}/></button></div>}</>}
+ {!demo&&<button className="button primary" disabled={busy||preview.blocking_errors.length>0||previewKey!==JSON.stringify(values)} onClick={()=>action("plan")}>Prepare execution <Play size={14}/></button>}</div>}</>}
  <div className="row"><button className="button" disabled={step===0} onClick={()=>{setStep(step-1);setError("");}}><ArrowLeft size={15}/> Back</button>{step<5&&<button className="button primary" onClick={advance}>Continue <ArrowRight size={15}/></button>}</div>
  </div></Panel>
  {exec&&<Confirm title="Confirm experiment execution" onClose={()=>setExec(null)} confirm={()=>{if(!exec.blocking_errors.length)void action("execute");}} busy={busy} action={exec.paid_provider?"Start paid execution":"Start mock execution"}>

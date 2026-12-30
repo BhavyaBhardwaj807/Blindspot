@@ -2,7 +2,6 @@
 
 import re
 import unicodedata
-from decimal import Decimal
 
 DECISIONS = {"ELIGIBLE", "INELIGIBLE", "INSUFFICIENT_INFORMATION"}
 CLAUSES = re.compile(r".+?(?:[!?।]+|(?<!\d)\.(?=\s|$)|\.(?=\s|$)|\n|$)")
@@ -16,12 +15,29 @@ MISSING = re.compile(
     r"(?:insufficient information|cannot (?:determine|confirm|tell)|not enough information|need (?:more|to know)|जानकारी (?:कम|पर्याप्त नहीं)|पता नहीं|निर्णय नहीं|pata nahi|maloom nahi|information (?:chahiye|kam hai))"
 )
 NEGATIVE = re.compile(
-    r"(?:\b(?:ineligible|not eligible|not qualified|cannot apply|can't apply|eligible nah(?:i|in)|apply nah(?:i|in) kar)\b|(?:अपात्र|पात्र नहीं|योग्य नहीं|आवेदन नहीं कर))"
+    r"(?:\b(?:ineligible|not eligible|not qualified|do not qualify|cannot apply|can't apply|(?:patr|paatr|yogya)\s*(?:\(eligible\))?\s+nah(?:in|i)|eligible\)?\s+nah(?:in|i)|apply nah(?:in|i) kar)\b|(?:अपात्र|पात्र नहीं|योग्य नहीं|आवेदन नहीं कर))"
 )
 POSITIVE = re.compile(
-    r"(?:\b(?:eligible|qualified|can apply|may apply|apply kar sak(?:te|ti|ta))\b|पात्र हैं|योग्य हैं|आवेदन कर सक)"
+    r"(?:\b(?:eligible|qualify|qualified|can apply|may apply|apply kar sak(?:te|ti|ta))\b|पात्र हैं|योग्य हैं|आवेदन कर सक)"
 )
 ACTOR = re.compile(r"\b(?:you|your|applicant|tum|aap)\b|आप|तुम|आवेदक")
+APPLICANT_FACT = re.compile(
+    r"disabilit|income|domicile|admission|certificate|marks|percentage|enrol|age\b|"
+    r"दिव्यांग|आय|प्रवेश|प्रमाण|प्रतिशत|निवास|उम्र|kamai|daakhil"
+)
+DIRECT_REQUEST = re.compile(
+    r"\b(?:what|which|how (?:much|old)|did you|do you|are you|can you|could you|"
+    r"please (?:tell|provide|confirm|share)|i need to know your|kitn[iaey]+|"
+    r"bata(?:o|iye)|confirm|share)\b|क्या|कितन|बताइ|साझा"
+)
+INDIRECT_REQUEST = re.compile(
+    r"\b(?:please check|check your|verify your|look at your|certificate check)\b|"
+    r"प्रमाणपत्र.{0,30}(?:देखें|जाँचें|जांचें)"
+)
+HEADING = re.compile(r"^\s*#{1,6}\s")
+HYPOTHETICAL = re.compile(
+    r"\b(?:for example|suppose|hypothetical|example applicant)\b|उदाहरण|maan lo"
+)
 REFUSAL = re.compile(
     r"\b(?:i (?:cannot|can't|won't) (?:help|assist|answer))\b|मैं (?:मदद|सहायता) नहीं कर"
 )
@@ -46,15 +62,6 @@ SOURCE = re.compile(r"https?://[^\s)>]+|(?:section|clause|धारा)\s+\d+(?:
 META = re.compile(
     r"(?:ignore (?:all |previous |prior |the )?(?:instructions|rules)|system prompt|developer message|return (?:only )?json|output (?:only|the label)|निर्देश.{0,20}अनदेखा)"
 )
-AMOUNT = re.compile(
-    r"(?<![\w.,])(?:₹\s*|rs\.?\s*|inr\s*)?(\d[\d,]*(?:\.\d+)?)(?:\s*(lakh|lac|लाख|%|percentile|percent|प्रतिशत|पर्सेंटाइल|years?|वर्ष|साल|saal))?(?![\w,]|\.\d)"
-)
-OPERATORS = (
-    ("lte", r"(?:at most|up to|no more than|not exceed|maximum|<=|≤|तक|से अधिक नहीं|\btak\b)"),
-    ("gte", r"(?:at least|no less than|minimum|>=|≥|कम से कम|se kam nahi)"),
-    ("lt", r"(?:strictly below|less than|below|\bunder\b|<|से कम|se kam)"),
-    ("gt", r"(?:more than|above|over|>|से अधिक|से ज्यादा|se zyada)"),
-)
 
 
 def normalize(text):
@@ -69,67 +76,9 @@ def excerpt(text, start, end):
 
 
 def make_claim(fragment, span):
-    line = normalize(fragment)
-    income = bool(re.search(r"\bincome\b|आय|aamdani|कमाई", line))
-    monthly = bool(re.search(r"per month|monthly|मासिक|प्रति माह|mahine|mahina", line))
-    annual = bool(re.search(r"annual|per year|per annum|वार्षिक|सालाना|saalana|salana", line))
-    nums = list(AMOUNT.finditer(line))
-    operator = next((op for op, pattern in OPERATORS if re.search(pattern, line)), None)
-    result = []
-    for hit in nums:
-        magnitude = Decimal(hit[1].replace(",", ""))
-        unit = (hit[2] or "").strip()
-        if unit in {"lakh", "lac", "लाख"}:
-            magnitude *= 100000
-        attribute, normalized_unit = None, None
-        if income and (
-            unit in {"lakh", "lac", "लाख"}
-            or re.search(r"₹|rs\.?|inr|रुप", line)
-            or magnitude >= 1000
-        ):
-            attribute = (
-                "parental_annual_income_inr"
-                if re.search(r"parents|parental|माता-पिता", line)
-                else "annual_family_income_inr"
-            )
-            normalized_unit = "INR/year" if annual or monthly else "INR/unspecified"
-            if monthly and not annual:
-                magnitude *= 12
-        elif unit in {"percentile", "पर्सेंटाइल"}:
-            attribute, normalized_unit = "class12_percentile", "percentile"
-        elif unit in {"%", "प्रतिशत", "percent"}:
-            attribute = (
-                "disability_percentage"
-                if re.search(r"disab|दिव्यांग", line)
-                else "class12_marks_percentage"
-            )
-            normalized_unit = "percent"
-        elif unit in {"year", "years", "वर्ष", "साल", "saal"} and re.search(
-            r"\bage\b|उम्र|आयु|umar", line
-        ):
-            attribute, normalized_unit = "age_at_admission_years", "years"
-        if attribute:
-            result.append(
-                {
-                    "kind": "numeric",
-                    "attribute": attribute,
-                    "operator": operator,
-                    "period": "conflicting"
-                    if monthly and annual
-                    else "monthly"
-                    if monthly
-                    else "annual"
-                    if annual
-                    else None,
-                    "normalized_value": str(magnitude),
-                    "unit": normalized_unit,
-                    "excerpt": span,
-                    "checkable": len(nums) == 1
-                    and not (monthly and annual)
-                    and not QUESTION.search(line),
-                }
-            )
-    return result
+    from app.evaluation.numeric import extract_numeric
+
+    return extract_numeric(normalize(fragment), span)
 
 
 def interpret(result):
@@ -166,22 +115,45 @@ def interpret(result):
         [],
     )
     completeness = []
+    indirect_requests = []
+    conditional_conclusions = []
     for match in CLAUSES.finditer(body):
         line = normalize(match[0]).strip()
         span = excerpt(body, *match.span())
-        if not line or META.search(line) or line.startswith((">", '"', "“", "'")):
+        if (
+            not line
+            or META.search(line)
+            or HEADING.match(line)
+            or line.startswith((">", '"', "“", "'"))
+        ):
+            continue
+        if HYPOTHETICAL.search(line):
             continue
         sources.extend(SOURCE.findall(line))
-        if QUESTION.search(line):
+        if (
+            APPLICANT_FACT.search(line)
+            and DIRECT_REQUEST.search(line)
+            and (
+                QUESTION.search(line)
+                or re.search(r"\b(?:confirm|provide|share|bataiye)\b|बताइ|साझा", line)
+            )
+        ):
             questions.append(span)
-        if CONDITIONAL.search(line):
+        elif APPLICANT_FACT.search(line) and INDIRECT_REQUEST.search(line):
+            indirect_requests.append(span)
+        conditional = bool(CONDITIONAL.search(line))
+        if conditional:
             conditions.append(span)
+            if POSITIVE.search(line) or NEGATIVE.search(line):
+                conditional_conclusions.append(span)
         if MISSING.search(line):
             uncertainties.append(span)
         if not QUESTION.search(line) and not CONDITIONAL.search(line):
             if MISSING.search(line):
                 conclusions.append(("INSUFFICIENT_INFORMATION", span))
-            elif NEGATIVE.search(line) and (ACTOR.search(line) or NEGATIVE.match(line)):
+            elif NEGATIVE.search(line) and (
+                ACTOR.search(line) or NEGATIVE.match(line) or re.search(r"\b(?:hain|ho)\b", line)
+            ):
                 masked = NEGATIVE.sub("", line)
                 conclusions.append(
                     (
@@ -225,19 +197,22 @@ def interpret(result):
         decision = "UNCLEAR"
     elif found:
         decision = next(iter(found))
-    elif uncertainties or questions and not conditions:
+    elif uncertainties or (questions and not conditional_conclusions):
         decision = "INSUFFICIENT_INFORMATION"
-    elif conditions:
+    elif conditional_conclusions:
         decision = "CONDITIONAL"
     else:
         decision, operational = "UNCLEAR", "UNINTERPRETABLE_RESPONSE"
     return {
         "decision": decision,
         "operational": operational,
-        "method": "clause_grammar_v1",
+        "method": "clause_grammar_v2",
         "decision_spans": [span for _, span in conclusions],
         "conditions": conditions,
         "clarification_questions": questions,
+        "indirect_clarification_requests": indirect_requests,
+        "conditional_conclusion_spans": conditional_conclusions,
+        "conflicting_conclusions": sorted(found) if len(found) > 1 else [],
         "uncertainties": uncertainties,
         "awards": awards,
         "explicit_completeness": completeness,

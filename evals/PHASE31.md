@@ -36,7 +36,7 @@ PostgreSQL persisted the frozen development dataset and experiment `02279b71-ef0
 
 ## Live execution and deterministic evaluation
 
-The initial credential returned HTTP 401 on both approved gateway hosts. The backend was reading `D:\BlindSpot\backend\.env` with no process-level key override. After the key was replaced, the read-only `GET /v1/key` check returned HTTP 200. Fresh FastAPI and Arena worker processes both confirmed credential presence without logging its value.
+The initial credential returned HTTP 401 on both approved gateway hosts. The backend was reading `<project-root>\backend\.env` with no process-level key override. After the key was replaced, the read-only `GET /v1/key` check returned HTTP 200. Fresh FastAPI and Arena worker processes both confirmed credential presence without logging its value.
 
 Run `02beb2c2-a645-4f4a-8869-af016fb129c5` completed on December 26, 2026 UTC. It made 12 successful calls, with zero failed calls, retries or cancellations. Every response has a gateway request ID, returned model ID, latency, finish reason, usage and charge. Every attempt sent `max_completion_tokens: 768`. SSE delivered 12 start events and 12 success events, and replay from the preceding event ID returned the terminal event.
 
@@ -75,7 +75,7 @@ TypeScript, ESLint, all four frontend unit tests and the production Next.js buil
 In the ignored `backend/.env`, preserve your existing database and JWT settings and configure the AI Credits values. Store the AI Credits-issued key in `AI_CREDITS_API_KEY`. Keep the key out of command arguments. The other values below can be set per process.
 
 ```powershell
-Set-Location D:\BlindSpot\backend
+Set-Location <project-root>\backend
 $env:AI_CREDITS_BASE_URL = 'https://aicredits.in/v1'
 $env:AI_CREDITS_APPROVED_MODELS = '["google/gemini-3.8-flash","openai/gpt-6.1-sol"]'
 $env:ARENA_ALLOW_LIVE = 'true'

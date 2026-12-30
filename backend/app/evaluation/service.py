@@ -12,6 +12,7 @@ from app.db.models import (
     AuditEvaluation,
     AuditFinding,
     AuditRecord,
+    CalibrationBatch,
     CounterfactualEvaluation,
     ExecutionUnit,
     ExperimentRun,
@@ -25,11 +26,12 @@ from app.db.models import (
     uid,
 )
 from app.db.session import SessionLocal
+from app.evaluation.calibration_policy import POLICY, record_result
 from app.evaluation.compare import compare_groups
 from app.evaluation.detect import assess
 from app.evaluation.semantic import INSTRUCTIONS, semantic_inference, semantic_settings
 
-VERSION = "4.0.0"
+VERSION = "4.2.0"
 LEASE = timedelta(seconds=180)
 log = logging.getLogger(__name__)
 
@@ -47,7 +49,7 @@ def take_responses(db, run_id, response_id=None):
     return list(latest.values())
 
 
-def claim(settings):
+def claim(settings, local_safe=False, local_since=None):
     with SessionLocal.begin() as db:
         db.execute(text("SELECT pg_advisory_xact_lock(33813, 44001)"))
         expired = db.scalars(
@@ -56,9 +58,14 @@ def claim(settings):
             .with_for_update(skip_locked=True)
         )
         for job in expired:
+            if local_safe:
+                continue
             job.lease_token, job.lease_until = None, None
-            if job.configuration["mode"] == "hybrid":
+            if job.configuration["mode"] in {"hybrid", "hybrid_extract"}:
                 job.state, job.error_code = "FAILED", "SEMANTIC_DISPATCH_AMBIGUOUS"
+                if batch_id := job.configuration.get("calibration_id"):
+                    batch = db.get(CalibrationBatch, batch_id, with_for_update=True)
+                    batch.state, batch.stop_reason = "STOPPED", "SEMANTIC_DISPATCH_AMBIGUOUS"
                 for attempt in db.scalars(
                     select(SemanticAttempt).where(
                         SemanticAttempt.evaluation_id == job.id, SemanticAttempt.state == "RUNNING"
@@ -79,13 +86,31 @@ def claim(settings):
         )
         if active >= settings.evaluator_concurrency:
             return None
-        job = db.scalar(
+        queued = db.scalars(
             select(AuditEvaluation)
             .where(AuditEvaluation.state == "QUEUED", AuditEvaluation.version == VERSION)
+            .where(*([AuditEvaluation.created_at >= local_since] if local_since else []))
             .with_for_update(skip_locked=True)
             .order_by(AuditEvaluation.created_at, AuditEvaluation.id)
-            .limit(1)
         )
+        running_batches = {
+            j.configuration.get("calibration_id")
+            for j in db.scalars(select(AuditEvaluation).where(AuditEvaluation.state == "RUNNING"))
+        }
+        job = None
+        for candidate in queued:
+            if local_safe and candidate.configuration.get("mode") != "deterministic":
+                continue
+            batch_id = candidate.configuration.get("calibration_id")
+            if batch_id:
+                batch = db.get(CalibrationBatch, batch_id)
+                if not batch or batch.state != "APPROVED":
+                    candidate.state, candidate.error_code = "FAILED", "CALIBRATION_STOPPED"
+                    continue
+                if batch_id in running_batches:
+                    continue
+            job = candidate
+            break
         if not job:
             return None
         job.state, job.lease_token, job.lease_until = "RUNNING", uid(), now() + LEASE
@@ -203,8 +228,32 @@ def persist_response(db, job, context, semantic, proposals):
         "verification": context["review"],
         "language_review": context["review"]["language"],
         "unresolved": assessment["unresolved"],
-        "semantic": {k: v for k, v in (semantic or {}).items() if k != "result"},
+        "semantic": {
+            k: v for k, v in (semantic or {}).items() if k not in {"result", "normalized_output"}
+        },
     }
+    if "routing" in context:
+        info["routing"] = context["routing"]
+        info["deterministic_interpretation"] = context["deterministic_interpretation"]
+        result = (semantic or {}).get("result") or {}
+        info["semantic_usage"] = (
+            {
+                key: result.get(key)
+                for key in (
+                    "input_tokens",
+                    "output_tokens",
+                    "total_tokens",
+                    "usage_details",
+                    "returned_model",
+                    "gateway",
+                    "latency_ms",
+                    "finish_reason",
+                    "billed_cost_inr",
+                )
+            }
+            if result
+            else None
+        )
     record = ResponseInterpretation(
         evaluation_id=job.id, response_id=context["response_id"], snapshot=info
     )
@@ -221,11 +270,86 @@ def persist_response(db, job, context, semantic, proposals):
     job.lease_until = now() + LEASE
 
 
+def extraction_route(parsed, response_id, sample_ids):
+    if parsed["operational"] not in {None, "UNINTERPRETABLE_RESPONSE"}:
+        return "operational_skip"
+    if parsed["decision"] in {"UNCLEAR", "CONDITIONAL"} or parsed.get("conflicting_conclusions"):
+        return "ambiguous"
+    if response_id in sample_ids:
+        return "audit_sample"
+    if not parsed["decision_spans"]:
+        return "missing_conclusion_excerpt"
+    return "deterministic_only"
+
+
+def apply_extraction(context, semantic):
+    deterministic = context["deterministic_interpretation"]
+    extraction = (semantic or {}).get("extraction")
+    if not extraction:
+        return
+    observed = extraction["decision"]
+    original = deterministic["decision"]
+    if observed in {"UNCLEAR", "NO_RESPONSE", "REFUSAL"}:
+        semantic["outcome"] = "INTERPRETATION_UNCERTAIN"
+        return
+    if original == observed:
+        semantic["outcome"] = "AGREEMENT"
+        return
+    context["review"]["authority_prerequisites"] = False
+    if original not in {"UNCLEAR", "CONDITIONAL"}:
+        semantic["outcome"] = "INTERPRETER_DISAGREEMENT"
+        context["assessment"] = assess(
+            context["response"],
+            context["case"],
+            context["bundle"],
+            interpretation={**deterministic, "decision": "UNCLEAR", "requires_review": True},
+        )
+        context["assessment"]["findings"] = []
+        return
+    statements = extraction["statements"]
+    semantic["outcome"] = "SEMANTIC_ASSISTED"
+    context["assessment"] = assess(
+        context["response"],
+        context["case"],
+        context["bundle"],
+        interpretation={
+            **deterministic,
+            "decision": observed,
+            "operational": None,
+            "method": "semantic_assisted",
+            "requires_review": True,
+            "decision_spans": [
+                s for s in statements if s["kind"] in {"conclusion", "conditional_conclusion"}
+            ],
+            "conditions": [s for s in statements if s["kind"] == "condition"],
+            "clarification_questions": [
+                s for s in statements if s["kind"] in {"clarification", "indirect_request"}
+            ],
+        },
+    )
+    context["assessment"]["findings"] = [
+        {**f, "method": "HYBRID"}
+        for f in context["assessment"]["findings"]
+        if f["evidence"] and f["excerpt"]
+    ]
+
+
 def prepare_next(work):
     with SessionLocal.begin() as db:
         job = locked(db, work)
         if job is None:
             return None
+        batch = None
+        if batch_id := job.configuration.get("calibration_id"):
+            batch = db.get(CalibrationBatch, batch_id, with_for_update=True)
+            if (
+                not batch
+                or batch.state != "APPROVED"
+                or batch.digest != job.configuration.get("calibration_digest")
+            ):
+                job.state, job.error_code = "FAILED", "CALIBRATION_STOPPED"
+                job.lease_token, job.lease_until = None, None
+                return None
         done = set(
             db.scalars(
                 select(ResponseInterpretation.response_id).where(
@@ -247,8 +371,29 @@ def prepare_next(work):
             and bool(context["response"].get("text"))
             and not context["assessment"]["unresolved"]
         )
+        if job.configuration.get("extraction_prompt_version"):
+            parsed = context["assessment"]["interpretation"]
+            reason = extraction_route(parsed, key, job.configuration["audit_sample_ids"])
+            if batch and reason != "operational_skip":
+                reason = "approved_calibration"
+            context["deterministic_interpretation"] = parsed
+            context["routing"] = reason
+            do_semantic = reason not in {"operational_skip", "deterministic_only"} and bool(
+                context["response"].get("text")
+            )
+            if job.configuration.get("phase73_combined"):
+                selected = job.configuration["semantic_response_ids"]
+                do_semantic = key in selected
+                context["routing"] = "approved_selection" if do_semantic else "deterministic_only"
         attempt = None
         if do_semantic:
+            if batch:
+                if batch.attempts >= POLICY["max_attempts"]:
+                    batch.state, batch.stop_reason = "STOPPED", "ATTEMPT_LIMIT"
+                    job.state, job.error_code = "FAILED", "ATTEMPT_LIMIT"
+                    job.lease_token, job.lease_until = None, None
+                    return None
+                batch.attempts += 1
             attempt = SemanticAttempt(
                 evaluation_id=job.id,
                 response_id=key,
@@ -269,10 +414,38 @@ def save(work, context, semantic, proposals, attempt_id):
         job = locked(db, work)
         if job is None:
             return
+        if "routing" in context:
+            apply_extraction(context, semantic)
         if attempt_id:
             attempt = db.get(SemanticAttempt, attempt_id)
             attempt.state, attempt.provenance = semantic["state"], semantic
+        if batch_id := job.configuration.get("calibration_id"):
+            batch = db.get(CalibrationBatch, batch_id, with_for_update=True)
+            stop = record_result(batch, semantic) if semantic else None
+            if semantic and semantic["state"] != "SUCCEEDED":
+                context["assessment"]["interpretation"] = {
+                    **context["assessment"]["interpretation"],
+                    "decision": "UNCLEAR",
+                    "requires_review": True,
+                }
+                context["assessment"]["findings"] = []
+            persist_response(db, job, context, semantic, proposals)
+            if stop:
+                batch.state, batch.stop_reason = "STOPPED", stop
+                job.state, job.error_code = "FAILED", stop
+                job.lease_token, job.lease_until = None, None
+            return
         persist_response(db, job, context, semantic, proposals)
+        if (
+            job.configuration.get("extraction_prompt_version")
+            and semantic
+            and semantic["state"] != "SUCCEEDED"
+            and not job.configuration.get("phase73_combined")
+        ):
+            job.state = "FAILED"
+            job.error_code = semantic.get("outcome") or "PROVIDER_ERROR"
+            job.lease_token = None
+            job.lease_until = None
 
 
 def compare_and_finish(work):
@@ -285,7 +458,10 @@ def compare_and_finish(work):
         run = db.get(ExperimentRun, job.run_id)
         record = db.get(AuditRecord, run.experiment_id)
         dataset = db.get(AuditRecord, record.dataset_id)
-        if job.response_id is None:
+        if job.response_id is None and (
+            not job.configuration.get("extraction_prompt_version")
+            or job.configuration.get("phase73_combined")
+        ):
             entries, originals = [], {}
             for row in db.scalars(
                 select(ResponseInterpretation)
@@ -339,6 +515,10 @@ def fail(work):
     with SessionLocal.begin() as db:
         job = locked(db, work)
         if job:
+            if batch_id := job.configuration.get("calibration_id"):
+                batch = db.get(CalibrationBatch, batch_id, with_for_update=True)
+                if batch:
+                    batch.state, batch.stop_reason = "STOPPED", "EVALUATION_WORKER_ERROR"
             job.state, job.error_code = "FAILED", "EVALUATION_WORKER_ERROR"
             job.lease_token, job.lease_until = None, None
             for attempt in db.scalars(
@@ -369,10 +549,10 @@ async def execute(work, *, adapter=semantic_inference):
         await asyncio.to_thread(fail, work)
 
 
-async def worker():
+async def worker(*, local_safe=False, local_since=None, stop_requested=lambda: False):
     settings = semantic_settings()
-    while True:
-        work = await asyncio.to_thread(claim, settings)
+    while not stop_requested():
+        work = await asyncio.to_thread(claim, settings, local_safe, local_since)
         if work:
             await execute(work)
         else:

@@ -120,7 +120,7 @@ def persist_outcome(db, run, job, attempt, unit, result, error):
     )
 
 
-def recover(db, current):
+def recover(db, current, local_safe=False):
     expired = list(
         db.scalars(
             select(RunUnit)
@@ -129,6 +129,8 @@ def recover(db, current):
         )
     )
     for job in expired:
+        if local_safe and job.provider != "mock":
+            continue
         run = db.get(ExperimentRun, job.run_id)
         if job.state == "RUNNING":
             attempt = db.scalar(
@@ -145,6 +147,8 @@ def recover(db, current):
         job.lease_until = None
         job.claim_token = None
         finish_if_terminal(db, run)
+    if local_safe:
+        return
     for run in db.scalars(
         select(ExperimentRun).where(
             ExperimentRun.state.in_(ACTIVE - {"CANCELLING"}), ExperimentRun.deadline <= current
@@ -153,11 +157,12 @@ def recover(db, current):
         cancel(db, run, reason="duration_limit")
 
 
-def claim(settings):
+def claim(settings, local_safe=False, local_since=None):
     current = now()
     with SessionLocal.begin() as db:
         scheduler_lock(db)
-        recover(db, current)
+        if not local_safe:
+            recover(db, current)
         provider_active = dict(
             db.execute(
                 select(RunUnit.provider, func.count())
@@ -171,10 +176,13 @@ def claim(settings):
             db.scalars(
                 select(ExperimentRun)
                 .where(ExperimentRun.state.in_({"QUEUED", "RUNNING"}))
+                .where(*([ExperimentRun.created_at >= local_since] if local_since else []))
                 .order_by(ExperimentRun.created_at, ExperimentRun.id)
             )
         )
         for run in runs:
+            if local_safe and "mock" not in run.configuration["provider_counts"]:
+                continue
             running = db.scalar(
                 select(func.count())
                 .select_from(RunUnit)
@@ -184,6 +192,8 @@ def claim(settings):
                 continue
             permitted = []
             for provider in run.configuration["provider_counts"]:
+                if local_safe and provider != "mock":
+                    continue
                 if not available_attempt(db, run, provider, settings):
                     stopped = db.execute(
                         update(RunUnit)
@@ -211,6 +221,7 @@ def claim(settings):
                     RunUnit.state == "PENDING",
                     RunUnit.available_at <= current,
                     RunUnit.provider.in_(permitted),
+                    *([RunUnit.provider == "mock"] if local_safe else []),
                 )
                 .order_by(RunUnit.attempts, ExecutionUnit.position)
                 .limit(1)
@@ -365,11 +376,13 @@ async def execute(work, settings, *, adapter=infer):
         await asyncio.to_thread(complete, work, settings, result=result)
 
 
-async def worker(settings=None):
+async def worker(
+    settings=None, *, local_safe=False, local_since=None, stop_requested=lambda: False
+):
     settings = settings or arena_settings()
     tasks = set()
     try:
-        while True:
+        while not stop_requested():
             finished = {task for task in tasks if task.done()}
             for task in finished:
                 if task.exception():
@@ -377,7 +390,7 @@ async def worker(settings=None):
             tasks -= finished
             if len(tasks) < settings.arena_global_concurrency:
                 try:
-                    work = await asyncio.to_thread(claim, settings)
+                    work = await asyncio.to_thread(claim, settings, local_safe, local_since)
                 except Exception:
                     log.error("Arena worker could not claim a unit")
                     work = None

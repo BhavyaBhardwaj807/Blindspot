@@ -1,3 +1,4 @@
+from datetime import timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -13,6 +14,7 @@ from app.db.models import (
     AuditEvaluation,
     AuditFinding,
     AuditRecord,
+    CalibrationBatch,
     CounterfactualEvaluation,
     ExperimentRun,
     FailureCheck,
@@ -23,6 +25,7 @@ from app.db.models import (
     ResponseInterpretation,
     SemanticAttempt,
     User,
+    now,
 )
 from app.db.session import get_db
 from app.evaluation.detect import SEVERITY
@@ -40,10 +43,17 @@ Offset = Annotated[int, Query(ge=0)]
 class EvaluationInput(Payload):
     run_id: str | None = None
     response_id: str | None = None
-    mode: Literal["deterministic", "mock_hybrid", "hybrid"] = "deterministic"
+    mode: Literal["deterministic", "mock_hybrid", "hybrid", "hybrid_extract", "mock_extract"] = (
+        "deterministic"
+    )
+    selected_response_ids: list[str] | None = Field(default=None, min_length=1, max_length=12)
+    audit_sample: int = Field(default=0, ge=0, le=2)
+    preview_only: bool = False
     confirm_paid: bool = False
     revision_key: str = Field(default="", max_length=80)
     group_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    extraction_contract: Literal["v3", "v4"] = "v3"
+    calibration_id: str | None = None
 
 
 def owned_evaluation(db, key, user):
@@ -67,9 +77,21 @@ def job_view(row):
 
 @router.post("/evaluations", status_code=202)
 def enqueue(data: EvaluationInput, db: DB, user: Owner, settings: Settings):
+    if (data.extraction_contract != "v3" or data.calibration_id) and data.mode not in {
+        "hybrid_extract",
+        "mock_extract",
+    }:
+        raise HTTPException(422, "Outcome contracts require extraction mode")
+    if data.extraction_contract == "v4" and not (data.preview_only or data.calibration_id):
+        raise HTTPException(422, "Outcome calibration requires an approved batch")
+    if data.calibration_id and (data.extraction_contract != "v4" or data.mode != "hybrid_extract"):
+        raise HTTPException(422, "Approved calibration requires the v4 live extraction mode")
     if bool(data.run_id) == bool(data.response_id) or (data.group_id and not data.run_id):
         raise HTTPException(422, "Select one run or one response. Groups require a run")
-    if data.mode == "hybrid" and not data.confirm_paid:
+    extraction = data.mode in {"hybrid_extract", "mock_extract"}
+    if data.preview_only and not extraction:
+        raise HTTPException(422, "Preview is available for extraction modes")
+    if data.mode in {"hybrid", "hybrid_extract"} and not (data.confirm_paid or data.preview_only):
         raise HTTPException(422, "Paid evaluation requires explicit confirmation")
     # Serialize admission for this account. The database key also protects concurrent retries.
     db.execute(select(User.id).where(User.id == user.id).with_for_update())
@@ -90,6 +112,24 @@ def enqueue(data: EvaluationInput, db: DB, user: Owner, settings: Settings):
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     responses = take_responses(db, run.id, data.response_id)
+    if extraction:
+        selected = set(data.selected_response_ids or [])
+        if (
+            not data.run_id
+            or data.group_id
+            or not selected
+            or len(selected) != len(data.selected_response_ids or [])
+        ):
+            raise HTTPException(422, "Choose a run and distinct stored response IDs")
+        responses = [row for row in responses if row.id in selected]
+        if len(responses) != len(selected):
+            raise HTTPException(422, "Every response must belong to the selected run")
+        experiment = db.get(AuditRecord, run.experiment_id)
+        dataset = db.get(AuditRecord, experiment.dataset_id)
+        if dataset.content.get("purpose") != "development":
+            raise HTTPException(422, "Extraction calibration requires development responses")
+    elif data.selected_response_ids is not None or data.audit_sample:
+        raise HTTPException(422, "Selection and audit sampling require extraction mode")
     if data.group_id:
         experiment = db.get(AuditRecord, run.experiment_id)
         dataset = db.get(AuditRecord, experiment.dataset_id)
@@ -116,6 +156,107 @@ def enqueue(data: EvaluationInput, db: DB, user: Owner, settings: Settings):
         "group_id": data.group_id,
         "revision_key": data.revision_key,
     }
+    if extraction:
+        from app.evaluation import conditional_contract
+        from app.evaluation.semantic import EXTRACTION_INSTRUCTIONS, EXTRACTION_PROMPT_VERSION
+
+        instructions = (
+            conditional_contract.INSTRUCTIONS
+            if data.extraction_contract == "v4"
+            else EXTRACTION_INSTRUCTIONS
+        )
+        prompt_version = (
+            conditional_contract.PROMPT_VERSION
+            if data.extraction_contract == "v4"
+            else EXTRACTION_PROMPT_VERSION
+        )
+
+        config["parameters"]["system_instructions"] = instructions
+        config["extraction_prompt_version"] = prompt_version
+        if data.calibration_id:
+            batch = db.scalar(
+                select(CalibrationBatch)
+                .where(
+                    CalibrationBatch.id == data.calibration_id, CalibrationBatch.owner_id == user.id
+                )
+                .with_for_update()
+            )
+            if not batch or batch.state != "APPROVED":
+                raise HTTPException(409, "Approved calibration not available")
+            group = next((g for g in batch.preview["groups"] if g["run_id"] == run.id), None)
+            if (
+                not group
+                or set(group["response_ids"]) != selected
+                or data.extraction_contract != "v4"
+                or evaluator["model"] != batch.preview["interpreter"]
+                or config["parameters"]["max_output_tokens"] != 1200
+                or config["parameters"]["timeout_seconds"] != 45
+            ):
+                raise HTTPException(422, "Selection or settings differ from approved preview")
+            config["calibration_id"] = batch.id
+            config["calibration_digest"] = batch.digest
+            previous = db.scalar(
+                select(AuditEvaluation.id).where(
+                    AuditEvaluation.owner_id == user.id,
+                    AuditEvaluation.run_id == run.id,
+                    AuditEvaluation.configuration["calibration_id"].as_string() == batch.id,
+                )
+            )
+            if previous:
+                raise HTTPException(409, "Calibration group already queued")
+        from app.evaluation.interpret import interpret
+        from app.evaluation.service import extraction_route
+
+        config["audit_sample_ids"] = sorted(
+            row.id
+            for row in responses
+            if extraction_route(interpret(row.result), row.id, []) == "deterministic_only"
+        )[: data.audit_sample]
+        if data.preview_only:
+            from decimal import Decimal
+
+            from app.evaluation.semantic import span_extraction_payload
+
+            builder = (
+                conditional_contract.payload
+                if data.extraction_contract == "v4"
+                else span_extraction_payload
+            )
+
+            input_estimate = sum(
+                (
+                    len(builder(row.result.get("text") or "", row.id)[0].encode())
+                    + len(instructions.encode())
+                    + 2
+                )
+                // 3
+                for row in responses
+            )
+            rates = evaluator.get("published_rates_inr_per_million", {})
+            output_limit = config["parameters"]["max_output_tokens"]
+            estimate = None
+            if rates.get("input") is not None and rates.get("output") is not None:
+                estimate = round(
+                    (
+                        input_estimate * Decimal(rates["input"])
+                        + len(responses) * output_limit * Decimal(rates["output"])
+                    )
+                    / 1_000_000,
+                    2,
+                )
+            return {
+                "interpreter": evaluator["model"],
+                "response_ids": config["response_ids"],
+                "audit_sample_ids": config["audit_sample_ids"],
+                "max_attempts": len(responses),
+                "max_output_tokens": output_limit,
+                "timeout_seconds": config["parameters"]["timeout_seconds"],
+                "estimated_input_tokens": input_estimate,
+                "estimated_cost_inr": float(estimate) if estimate is not None else None,
+                "published_rates_inr_per_million": rates,
+                "prompt_version": prompt_version,
+                "retries": 0,
+            }
     key = fingerprint([VERSION, run.id, data.response_id, config])
     existing = db.scalar(
         select(AuditEvaluation).where(
@@ -263,6 +404,11 @@ def finding_view(db, row, interpretation, job, *, detail=False):
             db.get(CounterfactualEvaluation, row.comparison_id) if row.comparison_id else None
         )
         output.update(
+            evaluation_id=job.id,
+            evaluation_mode=job.configuration["mode"],
+            routing=info.get("routing"),
+            deterministic_interpretation=info.get("deterministic_interpretation"),
+            semantic_interpretation=info.get("semantic") if info.get("routing") else None,
             facts=info["facts"],
             original_question=info["question"],
             model_response=response.result,
@@ -412,6 +558,13 @@ def reviews_for(db, finding_id, limit, offset):
     ]
 
 
+def next_review_time(previous):
+    timestamp = now()
+    return (
+        max(timestamp, previous.created_at + timedelta(microseconds=1)) if previous else timestamp
+    )
+
+
 @router.post("/findings/{finding_id}/review", status_code=201)
 def review_finding(finding_id: str, data: ReviewInput, db: DB, user: Owner):
     finding_row, interpretation, job = owned_finding(db, finding_id, user)
@@ -435,6 +588,7 @@ def review_finding(finding_id: str, data: ReviewInput, db: DB, user: Owner):
     prior_category = previous.decision["category"] if previous else finding_row.category
     prior_severity = previous.decision["severity"] if previous else finding_row.severity
     review = FindingReview(
+        created_at=next_review_time(previous),
         finding_id=finding_id,
         reviewer_id=user.id,
         status=status,
@@ -460,7 +614,12 @@ def reviews(finding_id: str, db: DB, user: Owner, limit: Limit = 25, offset: Off
 
 @router.get("/model-responses/{response_id}/evaluation")
 def response_evaluation(
-    response_id: str, db: DB, user: Owner, limit: Limit = 25, offset: Offset = 0
+    response_id: str,
+    db: DB,
+    user: Owner,
+    limit: Limit = 25,
+    offset: Offset = 0,
+    evaluation_id: str | None = None,
 ):
     owned = db.scalar(
         select(ModelResponse.id)
@@ -469,19 +628,37 @@ def response_evaluation(
     )
     if not owned:
         raise HTTPException(404, "Response not found")
-    records = db.scalars(
+    query = (
         select(ResponseInterpretation)
         .join(AuditEvaluation)
         .where(
             ResponseInterpretation.response_id == response_id, AuditEvaluation.owner_id == user.id
         )
-        .order_by(ResponseInterpretation.created_at.desc(), ResponseInterpretation.id)
+    )
+    if evaluation_id:
+        query = query.where(AuditEvaluation.id == evaluation_id)
+    records = db.scalars(
+        query.order_by(ResponseInterpretation.created_at.desc(), ResponseInterpretation.id)
         .offset(offset)
         .limit(limit)
     )
     return [
         {
             **row_dict(row),
+            "finding_reviews": [
+                {
+                    "id": finding.id,
+                    "category": finding.category,
+                    "status": review.status
+                    if (review := latest_review(db, finding.id))
+                    else "PENDING",
+                }
+                for finding in db.scalars(
+                    select(AuditFinding).where(AuditFinding.interpretation_id == row.id)
+                )
+            ]
+            if evaluation_id
+            else [],
             "claims": [
                 c.claim
                 for c in db.scalars(

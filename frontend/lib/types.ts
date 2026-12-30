@@ -38,7 +38,10 @@ export type Finding = {id:string; category:string; severity:string; method:strin
   language:string; review_status:string; authority_status:string; evaluation_version:string; policy:PolicySnap; expected:string;
   observed:string; evidence_strength:string; evidence:Evidence[]; experiment_id:string; excerpt:{start:number;end:number;text:string}|null;
   original_question:string; facts:Record<string,unknown>; model_response:Result; related_responses:unknown;
-  verification:Record<string,unknown>; automated_category:string; automated_severity:string; review_history:Review[]};
+  verification:Record<string,unknown>; automated_category:string; automated_severity:string; review_history:Review[];
+  evaluation_id?:string; evaluation_mode?:string; routing?:string|null;
+  deterministic_interpretation?:{decision:string}|null;
+  semantic_interpretation?:{outcome?:string;state:string;extraction?:{decision:string;statements:{quote:string;kind:string;start:number}[]}}|null};
 export type Review = {id:string; reviewer_id:string; created_at:string; status:string; decision:{rationale:string; previous_status:string;
   category:string; severity:string}};
 export type Evaluation = {id:string; state:string; version:string; completed:number; total:number; run_id:string; configuration:{mode:string}; created_at:string};

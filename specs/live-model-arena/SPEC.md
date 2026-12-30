@@ -45,3 +45,28 @@ Catalogue rates are indicative. Overall cost remains unavailable until billable 
 ## Frontend behavior
 
 The Arena displays stored models, policy context, attempts, token usage and run progress. Starting, rerunning and cancelling require explicit confirmation.
+
+AI Credits chat normalization preserves explicit compatible reasoning-token metadata as an observation. The gateway input, completion and total counters remain independent reported values.
+
+Arena can preview a selected-response extraction revision when the operator enables it. Paid submission requires an explicit confirmation after the preview.
+
+## Phase 7.2 development proposal
+
+Model Arena displays the read-only 60-request development pilot preview.
+The proposal remains unqueued and requires separate paid approval, current
+pricing and operator configuration. Draft research is provisional. Authoritative
+and held-out verification requirements remain unchanged. See
+[Phase 7.2](../../evals/PHASE72.md).
+
+## Phase 7.2.1 identity verification
+
+The pilot guard accepts only explicitly reviewed AI Credits spellings for the
+two approved models. It requires matching gateway, requested model, provider
+and family, and rejects redirects and conflicting routed IDs. Missing routed
+model IDs are accepted only for these reviewed spellings with matching provider
+metadata. Preserve the raw response and record the offline identity decision
+with its evidence and result hash. Gateway metadata does not attest to weights.
+
+Continuation previews link only unattempted original units. A new paid run
+requires explicit approval, a linked execution record and combined attempt and
+spending controls. The preview cannot dispatch work.

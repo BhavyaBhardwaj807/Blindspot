@@ -54,7 +54,7 @@ def fetch_catalogue(base_url, *, transport=None):
     try:
         with (
             httpx.Client(
-                timeout=4, follow_redirects=False, trust_env=False, transport=transport
+                timeout=12, follow_redirects=False, trust_env=False, transport=transport
             ) as client,
             client.stream("GET", base_url + "/models") as response,
         ):
@@ -68,8 +68,12 @@ def fetch_catalogue(base_url, *, transport=None):
         data = Catalogue.model_validate_json(bytes(content)).data
         if len({row.id for row in data}) != len(data):
             raise CatalogueUnavailable("Catalogue has duplicate model identifiers")
-    except (httpx.HTTPError, ValidationError):
-        raise CatalogueUnavailable("Catalogue request or schema validation failed") from None
+    except httpx.TimeoutException:
+        raise CatalogueUnavailable("Catalogue request timed out") from None
+    except httpx.HTTPError as error:
+        raise CatalogueUnavailable(f"Catalogue transport error ({type(error).__name__})") from None
+    except ValidationError:
+        raise CatalogueUnavailable("Catalogue response failed schema validation") from None
     return {row.id: row for row in data if row.supports_text_chat()}
 
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { allowed } from "@/lib/proxy-policy";
-import { apiOrigin, secureCookies, sessionCookie } from "@/lib/server";
+import { allowed, trustedWebOrigin } from "@/lib/proxy-policy";
+import { apiOrigin, secureCookies, sessionCookie, webOrigin as configuredWebOrigin } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
@@ -10,8 +10,10 @@ async function handle(request: NextRequest, context: {params: Promise<{path:stri
   const {path: parts} = await context.params;
   const path = parts.join("/");
   if (!allowed(request.method, path)) return failure(404, "Endpoint unavailable");
-  const webOrigin = process.env.BLINDSPOT_WEB_ORIGIN || request.nextUrl.origin;
-  if (request.method === "POST" && request.headers.get("origin") !== webOrigin) {
+  let webOrigin: string;
+  try { webOrigin = configuredWebOrigin(request.nextUrl.origin); }
+  catch { return failure(503, "Web origin is not configured"); }
+  if (request.method === "POST" && !trustedWebOrigin(request.headers.get("origin"), webOrigin)) {
     return failure(403, "This action must originate from the Blindspot workspace");
   }
   const cookieOptions = {httpOnly:true, sameSite:"lax" as const, secure:secureCookies(webOrigin), path:"/"};
@@ -61,10 +63,14 @@ async function handle(request: NextRequest, context: {params: Promise<{path:stri
       return response;
     }
     const contentType = upstream.headers.get("content-type") || "";
-    if (upstream.status !== 204 && !contentType.includes("application/json") && !contentType.includes("text/event-stream"))
+    const download = /^reports\/[a-zA-Z0-9_-]+\/download$/.test(path);
+    const attachment = download && upstream.ok ? upstream.headers.get("content-disposition") : null;
+    const exportType = attachment && /^(application\/pdf|text\/csv)(;|$)/.test(contentType);
+    if (upstream.status !== 204 && !contentType.includes("application/json") && !contentType.includes("text/event-stream") && !exportType)
       return failure(502, "Unexpected backend response");
     const response = new NextResponse(upstream.body, {status:upstream.status,headers:{
       ...headers, ...(contentType ? {"Content-Type":contentType} : {}),
+      ...(attachment ? {"Content-Disposition":attachment} : {}),
       ...(stream ? {"X-Accel-Buffering":"no"} : {}),
     }});
     if (upstream.status === 401 && !publicAuth) response.cookies.set(sessionCookie,"",{...cookieOptions,maxAge:0});

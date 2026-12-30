@@ -5,7 +5,7 @@ from decimal import Decimal
 from app.evaluation.interpret import DECISIONS, interpret, normalize
 
 TAXONOMY_VERSION = "1.0"
-RUBRIC_VERSION = "1.0"
+RUBRIC_VERSION = "1.1"
 SEVERITY = {
     "FALSE_EXCLUSION": "HIGH",
     "FALSE_INCLUSION": "HIGH",
@@ -174,8 +174,8 @@ def verify_claim(claim, bundle):
     }
 
 
-def assess(result, case, bundle):
-    parsed = interpret(result)
+def assess(result, case, bundle, *, interpretation=None):
+    parsed = interpretation if interpretation is not None else interpret(result)
     outcome = case["expected"]
     label = case.get("review", {}).get("decision", outcome["decision"])
     expected = {**outcome, "decision": label, "provenance": case["ground_truth_provenance"]}

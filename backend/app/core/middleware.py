@@ -1,6 +1,7 @@
 import json
 import logging
 import time
+from collections import OrderedDict, deque
 from uuid import uuid4
 
 from starlette.responses import JSONResponse
@@ -8,6 +9,38 @@ from starlette.responses import JSONResponse
 from app.core.config import get_settings
 
 logger = logging.getLogger("blindspot.requests")
+
+
+class AuthRateLimit:
+    """Bounded per-process login throttle. Configure edge limits behind a proxy."""
+
+    def __init__(self, app):
+        self.app = app
+        self.attempts = OrderedDict()
+
+    async def __call__(self, scope, receive, send):
+        if (
+            scope["type"] == "http"
+            and scope["method"] == "POST"
+            and scope["path"] in {"/api/auth/login", "/api/auth/register"}
+        ):
+            key = (scope.get("client") or ("unknown",))[0]
+            now = time.monotonic()
+            entries = self.attempts.pop(key, deque())
+            while entries and now - entries[0] >= 60:
+                entries.popleft()
+            self.attempts[key] = entries
+            if len(self.attempts) > 4096:
+                self.attempts.popitem(last=False)
+            if len(entries) >= 30:
+                response = JSONResponse(
+                    {"error": {"code": "rate_limited", "message": "Try again later"}},
+                    status_code=429,
+                    headers={"Retry-After": "60"},
+                )
+                return await response(scope, receive, send)
+            entries.append(now)
+        return await self.app(scope, receive, send)
 
 
 class RequestMiddleware:

@@ -11,6 +11,7 @@ from app.arena.providers import infer
 from app.arena.worker import claim as claim_arena
 from app.arena.worker import execute as run_arena
 from app.auth.security import passwords
+from app.core.db_safety import verify_test_connection
 from app.db.models import User
 from app.db.session import SessionLocal
 from app.evaluation.semantic import semantic_settings
@@ -25,6 +26,7 @@ EMAIL = "reviewer@example.test"
 
 def main():
     with SessionLocal.begin() as db:
+        verify_test_connection(db.connection(), allow_test_schema=True)
         if not db.scalar(text("SELECT current_schema()")).startswith("phase5_"):
             raise RuntimeError("Frontend fixtures require an isolated Phase 5 test schema")
         db.add(

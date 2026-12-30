@@ -197,3 +197,26 @@ def test_gateway_timeout_and_unsupported_parameter(settings):
         )
     with pytest.raises(ProviderError, match="timeout"):
         asyncio.run(infer(model, "Question", PARAMETERS, settings, transport=transport))
+
+
+def test_catalogue_diagnostics_distinguish_timeout_schema_and_auth(settings):
+    from app.arena.ai_credits import CatalogueUnavailable, fetch_catalogue
+
+    def timeout(request):
+        raise httpx.ReadTimeout("sensitive transport detail", request=request)
+
+    examples = (
+        (timeout, "Catalogue request timed out"),
+        (
+            lambda request: httpx.Response(200, json={"wrong": "shape"}),
+            "Catalogue response failed schema validation",
+        ),
+        (
+            lambda request: httpx.Response(401, text="opaque upstream body"),
+            "Catalogue returned HTTP 401",
+        ),
+    )
+    for handler, message in examples:
+        with pytest.raises(CatalogueUnavailable, match=message) as error:
+            fetch_catalogue(settings.ai_credits_base_url, transport=httpx.MockTransport(handler))
+        assert str(error.value) == message

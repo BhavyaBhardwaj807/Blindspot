@@ -13,9 +13,10 @@ from uuid import uuid4
 
 import jwt
 from sqlalchemy import create_engine, text
-from sqlalchemy.engine import make_url
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "backend"))
+from app.core.db_safety import test_url, verify_test_connection
 
 
 def wait_http(url, process):
@@ -39,17 +40,19 @@ def main():
     database = os.environ.get("TEST_DATABASE_URL")
     if not database:
         raise SystemExit("Set TEST_DATABASE_URL to an isolated PostgreSQL test database first.")
-    url = make_url(database)
+    url = test_url()
     if url.get_backend_name() != "postgresql":
         raise SystemExit("Browser integration requires PostgreSQL.")
     schema = "phase5_" + uuid4().hex
     engine = create_engine(url)
     with engine.begin() as db:
+        verify_test_connection(db)
         db.execute(text(f'CREATE SCHEMA "{schema}"'))
     options = str(url.query.get("options", ""))
     isolated = url.update_query_dict({"options": f"{options} -csearch_path={schema}".strip()})
     secret = secrets.token_urlsafe(48)
     env = {**os.environ, "DATABASE_URL": isolated.render_as_string(hide_password=False), "JWT_SECRET": secret,
+           "DATABASE_SCHEMA": "", "RESEARCH_SYSTEM_ID": "",
            "ARENA_ENABLE_MOCK": "true", "ARENA_ALLOW_LIVE": "false", "AI_CREDITS_APPROVED_MODELS": "[]",
            "EVALUATOR_ENABLE_MOCK": "true",
            "EVALUATOR_ALLOW_LIVE": "false", "BLINDSPOT_API_ORIGIN": "http://127.0.0.1:8100",
@@ -93,6 +96,7 @@ def main():
         for log in logs:
             log.close()
         with engine.begin() as db:
+            verify_test_connection(db)
             db.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
         engine.dispose()
     if args.regression:

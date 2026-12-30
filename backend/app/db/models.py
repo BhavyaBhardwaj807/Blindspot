@@ -269,6 +269,43 @@ class AuditEvaluation(Record, Base):
     error_code: Mapped[str | None] = mapped_column(String(64))
 
 
+class CalibrationBatch(Record, Base):
+    __tablename__ = "interpretation_calibrations"
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    preview: Mapped[dict] = mapped_column(JSON)
+    digest: Mapped[str] = mapped_column(String(64))
+    state: Mapped[str] = mapped_column(String(24), default="PREVIEW")
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    consecutive_failures: Mapped[int] = mapped_column(Integer, default=0)
+    total_failures: Mapped[int] = mapped_column(Integer, default=0)
+    stop_reason: Mapped[str | None] = mapped_column(String(64))
+
+
+class InterpretationReview(Record, Base):
+    __tablename__ = "interpretation_reviews"
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    reviewer_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    interpretation_id: Mapped[str] = mapped_column(
+        ForeignKey("failure_interpretations.id"), index=True
+    )
+    stage: Mapped[str] = mapped_column(String(24))
+    blinded: Mapped[bool] = mapped_column(Boolean)
+    payload: Mapped[dict] = mapped_column(JSON)
+    parent_id: Mapped[str | None] = mapped_column(ForeignKey("interpretation_reviews.id"))
+
+
+class InterpretationAssignment(Record, Base):
+    __tablename__ = "interpretation_assignments"
+    __table_args__ = (
+        UniqueConstraint("interpretation_id", "reviewer_id", name="uq_interpretation_assignment"),
+    )
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    interpretation_id: Mapped[str] = mapped_column(
+        ForeignKey("failure_interpretations.id"), index=True
+    )
+    reviewer_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+
+
 class ResponseInterpretation(Record, Base):
     __tablename__ = "failure_interpretations"
     __table_args__ = (
@@ -345,3 +382,13 @@ class SemanticAttempt(Record, Base):
     response_id: Mapped[str] = mapped_column(ForeignKey("arena_responses.id"))
     state: Mapped[str] = mapped_column(String(24))
     provenance: Mapped[dict] = mapped_column(JSON)
+
+
+class AuditReport(Record, Base):
+    __tablename__ = "audit_reports"
+
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    digest: Mapped[str] = mapped_column(String(64))
+    snapshot: Mapped[dict] = mapped_column(JSON)
+
+    __table_args__ = (UniqueConstraint("owner_id", "digest", name="uq_audit_report_snapshot"),)

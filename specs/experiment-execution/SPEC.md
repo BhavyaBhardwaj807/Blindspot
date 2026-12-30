@@ -39,3 +39,7 @@ Tests cover concurrency, cancellation, lease recovery, duration, partial failure
 ## Known limitations
 
 Remote providers do not guarantee exactly-once execution. Hard cost budgets are unavailable.
+
+### Bounded follow-up runs
+
+Run preview accepts attempts_per_unit to lower the operator retry ceiling for a single run. An initial controlled follow-up uses one attempt per unit and an explicit maximum attempt count. Run configuration persists both limits.

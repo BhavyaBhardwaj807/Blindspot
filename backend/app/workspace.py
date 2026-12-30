@@ -1,13 +1,16 @@
 """Small authenticated workspace projections for the dashboard and dataset browser."""
 
+import json
 from collections import Counter
+from pathlib import Path
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api import row_dict
 from app.audits.api import owned_record
+from app.audits.scenarios import fingerprint
 from app.auth.security import current_user
 from app.db.models import (
     Applicant,
@@ -26,6 +29,46 @@ from app.db.session import get_db
 from app.evaluation.semantic import evaluator_configuration, semantic_settings
 
 router = APIRouter(prefix="/api/workspace", tags=["Workspace"])
+PILOT_PREVIEW_PATH = Path(__file__).resolve().parent / "data/pilot-preview-summary.json"
+
+
+@router.get("/pilot-preview")
+def pilot_preview(_user: User = Depends(current_user)):
+    """Read-only development pilot proposal. This endpoint cannot dispatch work."""
+    try:
+        data = json.loads(PILOT_PREVIEW_PATH.read_text(encoding="utf-8"))
+        signature = data.pop("fingerprint")
+        if fingerprint(data) != signature or data["executed"] or data["purpose"] != "development":
+            raise ValueError("Invalid preview")
+    except (OSError, ValueError, KeyError) as exc:
+        raise HTTPException(503, "Development pilot preview unavailable") from exc
+    data["fingerprint"] = signature
+    return {
+        key: data[key]
+        for key in (
+            "status",
+            "purpose",
+            "policy_version",
+            "policy_status",
+            "independent_review",
+            "models",
+            "profiles",
+            "languages",
+            "strategy",
+            "repetitions",
+            "requests",
+            "max_attempts",
+            "attempts_per_unit",
+            "automatic_retries",
+            "max_completion_tokens",
+            "timeout_seconds",
+            "concurrency",
+            "run_timeout_seconds",
+            "semantic_enabled",
+            "executed",
+            "fingerprint",
+        )
+    }
 
 
 def dataset_summary(content):
@@ -196,10 +239,16 @@ def evaluation_options(user: User = Depends(current_user)):
         available = evaluator_configuration("hybrid", settings) is not None
     except ValueError:
         pass
+    extraction = False
+    try:
+        extraction = evaluator_configuration("hybrid_extract", settings) is not None
+    except ValueError:
+        pass
     return {
         "deterministic": True,
         "mock_hybrid": settings.evaluator_enable_mock,
         "hybrid": available,
+        "hybrid_extract": extraction,
     }
 
 

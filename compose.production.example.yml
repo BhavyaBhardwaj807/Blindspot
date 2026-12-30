@@ -1,0 +1,61 @@
+# Standalone release demonstration. Supply secrets through a protected environment file.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: blindspot_demo
+      POSTGRES_USER: blindspot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+    volumes:
+      - demo_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U blindspot -d blindspot_demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+  api:
+    build:
+      context: .
+      dockerfile: deploy/backend.Dockerfile
+    env_file: ${BLINDSPOT_PRODUCTION_ENV:?path to protected env file required}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers"]
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/frontend.Dockerfile
+    environment:
+      BLINDSPOT_API_ORIGIN: http://api:8000
+      BLINDSPOT_WEB_ORIGIN: ${BLINDSPOT_WEB_ORIGIN:?required}
+      BLINDSPOT_PRODUCTION: "true"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - api
+    restart: unless-stopped
+  arena:
+    build:
+      context: .
+      dockerfile: deploy/backend.Dockerfile
+    env_file: ${BLINDSPOT_PRODUCTION_ENV:?required}
+    command: ["python", "-m", "scripts.production_worker", "arena"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  evaluation:
+    build:
+      context: .
+      dockerfile: deploy/backend.Dockerfile
+    env_file: ${BLINDSPOT_PRODUCTION_ENV:?required}
+    command: ["python", "-m", "scripts.production_worker", "evaluation"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  demo_pg:

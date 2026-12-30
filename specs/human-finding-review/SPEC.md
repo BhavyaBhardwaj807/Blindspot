@@ -43,3 +43,16 @@ Independent policy, benchmark label and language approval remain separate.
 ## Frontend behavior
 
 The review form is available to policy administrators. It requires a rationale and displays append-only history and the backend authority state.
+## Interpretation adjudication
+
+Interpretation review is separate from finding confirmation. An owner may assign a
+development response to distinct registered reviewers. Assigned reviewers receive the
+question, facts, response and source lines without automated decisions, model identity,
+expected labels or findings. Each reviewer submits one immutable independent assessment.
+Comparison is available to assigned reviewers after two independent assessments.
+
+A policy administrator who owns the evaluation may append an adjudication after two
+independent blinded assessments. The record retains the original revision, review IDs,
+source references, rationale and timestamp. Policy verification uses the frozen
+development case and remains provisional. Existing evaluations, findings and report
+snapshots are unchanged. Viewing a review never invokes inference.

@@ -14,5 +14,5 @@ export default async function Layout({children}:{children:React.ReactNode}) {
  if(response.status===401||response.status===403) redirect("/login?expired=1");
  if(!response.ok) return <main className="standalone"><h1>Workspace unavailable</h1><p>The API could not restore your session.</p><Link className="button" href="/overview">Try again</Link></main>;
  const user: User=await response.json();
- return <Workspace user={user}>{children}</Workspace>;
+ return <Workspace user={user} demo={process.env.BLINDSPOT_PRODUCTION==="true"||process.env.BLINDSPOT_DEMO_UI==="true"}>{children}</Workspace>;
 }

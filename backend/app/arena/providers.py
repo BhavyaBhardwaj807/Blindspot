@@ -185,6 +185,13 @@ def normalize(model, data, request_id):
         fields = ("prompt_tokens", "completion_tokens", "total_tokens")
         returned = data.get("model")
         response_id = data.get("id")
+    if gemini:
+        reasoning_tokens = token_count(usage.get("thoughtsTokenCount"))
+    else:
+        details = usage.get("completion_tokens_details")
+        reasoning_tokens = (
+            token_count(details.get("reasoning_tokens")) if isinstance(details, dict) else None
+        )
     if text is not None and not isinstance(text, str):
         raise ProviderError("malformed_response")
     if (
@@ -219,8 +226,8 @@ def normalize(model, data, request_id):
         "finish_reason": finish,
         "safety": safety,
         "error": None,
-        "usage_details": {"thought_tokens": token_count(usage.get("thoughtsTokenCount"))}
-        if gemini
+        "usage_details": {"thought_tokens": reasoning_tokens}
+        if gemini or reasoning_tokens is not None
         else None,
     }
 

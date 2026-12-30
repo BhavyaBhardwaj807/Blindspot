@@ -44,3 +44,11 @@ No accuracy scores, automated classifications or rankings in this phase.
 ## Frontend behavior
 
 Stored model responses are rendered as escaped plain text. Language, scenario and repetition selectors constrain the comparison.
+
+## Research comparison
+
+Model Comparison also provides an account-scoped research view. Matching holds the run, dataset, policy version, scenario, frozen variant, repetition and deterministic evaluation revision constant. The API reports exact scorable denominators and exclusion reasons. The comparison-members endpoint exposes persisted controlled groups and the visible members of incomplete groups.
+
+Keep evaluation revision and methodology fixed when comparing model results. A report can pin a revised evaluation while prior immutable snapshots remain available.
+
+An extraction attempt can retain a raw provider result and a separately normalized JSON input. Semantic diagnostics distinguish INVALID_JSON, INVALID_SCHEMA, INVALID_EXCERPT, INVALID_SOURCE_REFERENCE and TRUNCATED_INTERPRETATION. Effective application conclusions require validated response-bound source spans. Historical quote-based interpretations remain readable.

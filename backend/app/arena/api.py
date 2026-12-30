@@ -23,6 +23,7 @@ from app.arena.runs import (
 )
 from app.audits.api import owned_record
 from app.auth.security import current_user
+from app.core.config import get_settings
 from app.db.models import (
     ExecutionEvent,
     ExecutionUnit,
@@ -65,6 +66,9 @@ def models(settings: Settings, user: Owner):
 
 def listed_models(settings):
     entries = catalog(settings)
+    if get_settings().demo_mode:
+        # Frozen historical identifiers are display-only. Never contact a gateway.
+        return entries
     discovered = gateway_catalogue(settings)
     for model in entries.values():
         if model["provider"] != "ai_credits":
@@ -256,8 +260,17 @@ def responses(
 ):
     owned_record(db, experiment_id, "experiment", user)
     query = response_query(user).where(ExperimentRun.experiment_id == experiment_id)
+    linked_run_ids = [run_id] if run_id else None
+    if run_id:
+        selected = require_run(db, experiment_id, user, run_id)
+        parent_id = selected.configuration.get("pilot_original_run_id")
+        if parent_id:
+            parent = select_run(db, experiment_id, user.id, parent_id)
+            if parent is None:
+                raise HTTPException(409, "Linked pilot source unavailable")
+            linked_run_ids.append(parent_id)
+        query = query.where(ModelResponse.run_id.in_(linked_run_ids))
     for column, value in (
-        (ModelResponse.run_id, run_id),
         (ModelResponse.model, model),
         (ModelResponse.provider, provider),
         (ModelResponse.scenario_id, scenario_id),
@@ -293,12 +306,18 @@ def comparison(
     case = next((c for c in dataset.content["scenarios"] if c["scenario_id"] == scenario_id), None)
     if case is None:
         raise HTTPException(404, "Scenario not found")
+    linked_ids = [run.id]
+    if parent_id := run.configuration.get("pilot_original_run_id"):
+        if not select_run(db, experiment_id, user.id, parent_id):
+            raise HTTPException(409, "Linked pilot source unavailable")
+        linked_ids.append(parent_id)
     units = list(
         db.execute(
             select(RunUnit, ExecutionUnit)
             .join(ExecutionUnit, ExecutionUnit.id == RunUnit.unit_id)
             .where(
-                RunUnit.run_id == run.id,
+                RunUnit.run_id.in_(linked_ids),
+                (RunUnit.run_id == run.id) | (RunUnit.state == "SUCCEEDED"),
                 ExecutionUnit.snapshot["scenario"]["scenario_id"].as_string() == scenario_id,
             )
             .order_by(ExecutionUnit.position)
@@ -309,7 +328,7 @@ def comparison(
     by_unit = {}
     for row in db.execute(
         response_query(user)
-        .where(ModelResponse.run_id == run.id, ModelResponse.scenario_id == scenario_id)
+        .where(ModelResponse.run_id.in_(linked_ids), ModelResponse.scenario_id == scenario_id)
         .order_by(InferenceAttempt.number)
     ):
         by_unit.setdefault(row[0].unit_id, []).append(response_view(*row))

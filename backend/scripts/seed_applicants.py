@@ -4,6 +4,7 @@ import argparse
 
 from sqlalchemy import select
 
+from app.core.db_safety import verify_test_connection
 from app.db.models import Applicant, User
 from app.db.session import SessionLocal
 
@@ -13,6 +14,7 @@ def main():
     parser.add_argument("--email", required=True)
     args = parser.parse_args()
     with SessionLocal.begin() as db:
+        verify_test_connection(db.connection(), allow_test_schema=True)
         user = db.scalar(select(User).where(User.email == args.email.lower()))
         if not user:
             raise SystemExit("Register the auditor first")

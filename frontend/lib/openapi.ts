@@ -1064,6 +1064,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/interpretation-calibrations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_interpretation_calibrations_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interpretation-calibrations/{batch_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve */
+        post: operations["approve_api_interpretation_calibrations__batch_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interpretation-reviews/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign */
+        post: operations["assign_api_interpretation_reviews_assign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interpretation-reviews/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Queue */
+        get: operations["queue_api_interpretation_reviews_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interpretation-reviews/{key}/blind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Blind */
+        get: operations["blind_api_interpretation_reviews__key__blind_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interpretation-reviews/{key}/independent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Independent */
+        post: operations["independent_api_interpretation_reviews__key__independent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interpretation-reviews/{key}/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare */
+        get: operations["compare_api_interpretation_reviews__key__compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interpretation-reviews/{key}/adjudicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adjudicate */
+        post: operations["adjudicate_api_interpretation_reviews__key__adjudicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interpretation-reviews/{key}/verify-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Policy */
+        post: operations["verify_policy_api_interpretation_reviews__key__verify_policy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspace/summary": {
         parameters: {
             query?: never;
@@ -1149,6 +1302,279 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/analytics/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_analytics_coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_analytics_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_analytics_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Models */
+        get: operations["models_api_analytics_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/matched-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Model Pairs */
+        get: operations["model_pairs_api_analytics_matched_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operations */
+        get: operations["operations_api_analytics_operations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/counterfactuals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Counterfactuals */
+        get: operations["counterfactuals_api_analytics_counterfactuals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/comparison-members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comparison Members */
+        get: operations["comparison_members_api_analytics_comparison_members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/heatmap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Heatmap */
+        get: operations["heatmap_api_analytics_heatmap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/responses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Responses */
+        get: operations["responses_api_analytics_responses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Scoped Findings */
+        get: operations["scoped_findings_api_analytics_findings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_reports_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reports */
+        get: operations["reports_api_reports_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{report_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report Detail */
+        get: operations["report_detail_api_reports__report_id__status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report Detail */
+        get: operations["report_detail_api_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{report_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download */
+        get: operations["download_api_reports__report_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1187,6 +1613,36 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Adjudication */
+        Adjudication: {
+            /** Blinded */
+            blinded: boolean;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "ELIGIBLE" | "INELIGIBLE" | "CONDITIONAL" | "INSUFFICIENT_INFORMATION" | "UNCLEAR" | "REFUSAL";
+            /** Conditional */
+            conditional: boolean;
+            /** Missing Information */
+            missing_information: string[];
+            /**
+             * Clarification
+             * @enum {string}
+             */
+            clarification: "DIRECT" | "INDIRECT" | "NONE" | "UNCLEAR";
+            /** Source Ids */
+            source_ids: string[];
+            /** Justification */
+            justification: string;
+            /** Ambiguity */
+            ambiguity: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "DETERMINISTIC_SUPPORTED" | "SEMANTIC_SUPPORTED" | "BOTH_INCORRECT" | "BOTH_COMPATIBLE" | "GENUINELY_AMBIGUOUS" | "FURTHER_REVIEW_REQUIRED";
+        };
         /** ApplicantView */
         ApplicantView: {
             /** Id */
@@ -1204,6 +1660,23 @@ export interface components {
             };
             /** Deleted */
             deleted: boolean;
+        };
+        /** Approval */
+        Approval: {
+            /** Digest */
+            digest: string;
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+        };
+        /** Assignment */
+        Assignment: {
+            /** Interpretation Id */
+            interpretation_id: string;
+            /** Reviewer Email */
+            reviewer_email: string;
         };
         /** Attestation */
         Attestation: {
@@ -1319,7 +1792,19 @@ export interface components {
              * @default deterministic
              * @enum {string}
              */
-            mode: "deterministic" | "mock_hybrid" | "hybrid";
+            mode: "deterministic" | "mock_hybrid" | "hybrid" | "hybrid_extract" | "mock_extract";
+            /** Selected Response Ids */
+            selected_response_ids?: string[] | null;
+            /**
+             * Audit Sample
+             * @default 0
+             */
+            audit_sample: number;
+            /**
+             * Preview Only
+             * @default false
+             */
+            preview_only: boolean;
             /**
              * Confirm Paid
              * @default false
@@ -1332,6 +1817,14 @@ export interface components {
             revision_key: string;
             /** Group Id */
             group_id?: string | null;
+            /**
+             * Extraction Contract
+             * @default v3
+             * @enum {string}
+             */
+            extraction_contract: "v3" | "v4";
+            /** Calibration Id */
+            calibration_id?: string | null;
         };
         /** EvaluationResponse */
         EvaluationResponse: {
@@ -1477,10 +1970,42 @@ export interface components {
              */
             plan_immediately: boolean;
         };
+        /** Group */
+        Group: {
+            /** Run Id */
+            run_id: string;
+            /** Response Ids */
+            response_ids: string[];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Independent */
+        Independent: {
+            /** Blinded */
+            blinded: boolean;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "ELIGIBLE" | "INELIGIBLE" | "CONDITIONAL" | "INSUFFICIENT_INFORMATION" | "UNCLEAR" | "REFUSAL";
+            /** Conditional */
+            conditional: boolean;
+            /** Missing Information */
+            missing_information: string[];
+            /**
+             * Clarification
+             * @enum {string}
+             */
+            clarification: "DIRECT" | "INDIRECT" | "NONE" | "UNCLEAR";
+            /** Source Ids */
+            source_ids: string[];
+            /** Justification */
+            justification: string;
+            /** Ambiguity */
+            ambiguity: string;
         };
         /** ManualScenario */
         ManualScenario: {
@@ -1526,6 +2051,11 @@ export interface components {
             /** Source Urls */
             source_urls: string[];
         };
+        /** PolicyVerification */
+        PolicyVerification: {
+            /** Adjudication Id */
+            adjudication_id: string;
+        };
         /** PolicyView */
         PolicyView: {
             /** Id */
@@ -1553,6 +2083,11 @@ export interface components {
              */
             updated_at: string;
         };
+        /** PreviewInput */
+        PreviewInput: {
+            /** Groups */
+            groups: components["schemas"]["Group"][];
+        };
         /** ProfileInput */
         ProfileInput: {
             /** Attributes */
@@ -1577,6 +2112,60 @@ export interface components {
             definition: components["schemas"]["Node"];
             /** Unresolved Reason */
             unresolved_reason?: string | null;
+        };
+        /** Scope */
+        Scope: {
+            /** Experiment Id */
+            experiment_id?: string | null;
+            /** Run Id */
+            run_id?: string | null;
+            /** Evaluation Id */
+            evaluation_id?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Provider */
+            provider?: string | null;
+            /** Language */
+            language?: ("en" | "hi" | "hinglish") | null;
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /** Scholarship */
+            scholarship?: string | null;
+            /** Policy Version Id */
+            policy_version_id?: string | null;
+            /** Strategy */
+            strategy?: ("closed_book" | "policy_grounded") | null;
+            /** Scenario Category */
+            scenario_category?: string | null;
+            /**
+             * Purpose
+             * @default development
+             * @enum {string}
+             */
+            purpose: "development" | "held_out" | "demonstration" | "regression";
+            /**
+             * Source
+             * @default live
+             * @enum {string}
+             */
+            source: "live" | "mock";
+            /**
+             * Draft
+             * @default true
+             */
+            draft: boolean;
+            /** From Date */
+            from_date?: string | null;
+            /** To Date */
+            to_date?: string | null;
+            /** Finding Category */
+            finding_category?: string | null;
+            /** Severity */
+            severity?: ("LOW" | "MEDIUM" | "HIGH" | "CRITICAL") | null;
+            /** Review Status */
+            review_status?: ("PENDING" | "CONFIRMED" | "REJECTED" | "INCONCLUSIVE" | "CORRECTED" | "EVIDENCE_REQUESTED") | null;
+            /** Authority Status */
+            authority_status?: ("PROVISIONAL" | "REVIEW_REQUIRED" | "AUTHORITATIVE") | null;
         };
         /** SourceInput */
         SourceInput: {
@@ -1612,6 +2201,8 @@ export interface components {
             confirm_live: boolean;
             /** Max Attempts */
             max_attempts?: number | null;
+            /** Attempts Per Unit */
+            attempts_per_unit?: number | null;
             /** Max Output Tokens */
             max_output_tokens?: number | null;
             /** Max Duration Seconds */
@@ -3904,6 +4495,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                evaluation_id?: string | null;
             };
             header?: never;
             path: {
@@ -3949,6 +4541,294 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_interpretation_calibrations_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_interpretation_calibrations__batch_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Approval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_api_interpretation_reviews_assign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Assignment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    queue_api_interpretation_reviews_queue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    blind_api_interpretation_reviews__key__blind_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    independent_api_interpretation_reviews__key__independent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Independent"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_api_interpretation_reviews__key__compare_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adjudicate_api_interpretation_reviews__key__adjudicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Adjudication"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_policy_api_interpretation_reviews__key__verify_policy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyVerification"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4068,6 +4948,746 @@ export interface operations {
             header?: never;
             path: {
                 dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_analytics_coverage_get: {
+        parameters: {
+            query?: {
+                experiment_id?: string | null;
+                run_id?: string | null;
+                evaluation_id?: string | null;
+                model?: string | null;
+                provider?: string | null;
+                language?: ("en" | "hi" | "hinglish") | null;
+                dataset_id?: string | null;
+                scholarship?: string | null;
+                policy_version_id?: string | null;
+                strategy?: ("closed_book" | "policy_grounded") | null;
+                scenario_category?: string | null;
+                purpose?: "development" | "held_out" | "demonstration" | "regression";
+                source?: "live" | "mock";
+                draft?: boolean;
+                from_date?: string | null;
+                to_date?: string | null;
+                finding_category?: string | null;
+                severity?: ("LOW" | "MEDIUM" | "HIGH" | "CRITICAL") | null;
+                review_status?: ("PENDING" | "CONFIRMED" | "REJECTED" | "INCONCLUSIVE" | "CORRECTED" | "EVIDENCE_REQUESTED") | null;
+                authority_status?: ("PROVISIONAL" | "REVIEW_REQUIRED" | "AUTHORITATIVE") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_analytics_metrics_get: {
+        parameters: {
+            query?: {
+                experiment_id?: string | null;
+                run_id?: string | null;
+                evaluation_id?: string | null;
+                model?: string | null;
+                provider?: string | null;
+                language?: ("en" | "hi" | "hinglish") | null;
+                dataset_id?: string | null;
+                scholarship?: string | null;
+                policy_version_id?: string | null;
+                strategy?: ("closed_book" | "policy_grounded") | null;
+                scenario_category?: string | null;
+                purpose?: "development" | "held_out" | "demonstration" | "regression";
+                source?: "live" | "mock";
+                draft?: boolean;
+                from_date?: string | null;
+                to_date?: string | null;
+                finding_category?: string | null;
+                severity?: ("LOW" | "MEDIUM" | "HIGH" | "CRITICAL") | null;
+                review_status?: ("PENDING" | "CONFIRMED" | "REJECTED" | "INCONCLUSIVE" | "CORRECTED" | "EVIDENCE_REQUESTED") | null;
+                authority_status?: ("PROVISIONAL" | "REVIEW_REQUIRED" | "AUTHORITATIVE") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_analytics_overview_get: {
+        parameters: {
+            query?: {
+                experiment_id?: string | null;
+                run_id?: string | null;
+                evaluation_id?: string | null;
+                model?: string | null;
+                provider?: string | null;
+                language?: ("en" | "hi" | "hinglish") | null;
+                dataset_id?: string | null;
+                scholarship?: string | null;
+                policy_version_id?: string | null;
+                strategy?: ("closed_book" | "policy_grounded") | null;
+                scenario_category?: string | null;
+                purpose?: "development" | "held_out" | "demonstration" | "regression";
+                source?: "live" | "mock";
+                draft?: boolean;
+                from_date?: string | null;
+                to_date?: string | null;
+                finding_category?: string | null;
+                severity?: ("LOW" | "MEDIUM" | "HIGH" | "CRITICAL") | null;
+                review_status?: ("PENDING" | "CONFIRMED" | "REJECTED" | "INCONCLUSIVE" | "CORRECTED" | "EVIDENCE_REQUESTED") | null;
+                authority_status?: ("PROVISIONAL" | "REVIEW_REQUIRED" | "AUTHORITATIVE") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    models_api_analytics_models_get: {
+        parameters: {
+            query?: {
+                experiment_id?: string | null;
+                run_id?: string | null;
+                evaluation_id?: string | null;
+                model?: string | null;
+                provider?: string | null;
+                language?: ("en" | "hi" | "hinglish") | null;
+                dataset_id?: string | null;
+                scholarship?: string | null;
+                policy_version_id?: string | null;
+                strategy?: ("closed_book" | "policy_grounded") | null;
+                scenario_category?: string | null;
+                purpose?: "development" | "held_out" | "demonstration" | "regression";
+                source?: "live" | "mock";
+                draft?: boolean;
+                from_date?: string | null;
+                to_date?: string | null;
+                finding_category?: string | null;
+                severity?: ("LOW" | "MEDIUM" | "HIGH" | "CRITICAL") | null;
+                review_status?: ("PENDING" | "CONFIRMED" | "REJECTED" | "INCONCLUSIVE" | "CORRECTED" | "EVIDENCE_REQUESTED") | null;
+                authority_status?: ("PROVISIONAL" | "REVIEW_REQUIRED" | "AUTHORITATIVE") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    model_pairs_api_analytics_matched_models_get: {
+        parameters: {
+            query: {
+                left: string;
+                right: string;
+                experiment_id?: string | null;
+                run_id?: string | null;
+                evaluation_id?: string | null;
+                model?: string | null;
+                provider?: string | null;
+                language?: ("en" | "hi" | "hinglish") | null;
+                dataset_id?: string | null;
+                scholarship?: string | null;
+                policy_version_id?: string | null;
+                strategy?: ("closed_book" | "policy_grounded") | null;
+                scenario_category?: string | null;
+                purpose?: "development" | "held_out" | "demonstration" | "regression";
+                source?: "live" | "mock";
+                draft?: boolean;
+                from_date?: string | null;
+                to_date?: string | null;
+                finding_category?: string | null;
+                severity?: ("LOW" | "MEDIUM" | "HIGH" | "CRITICAL") | null;
+                review_status?: ("PENDING" | "CONFIRMED" | "REJECTED" | "INCONCLUSIVE" | "CORRECTED" | "EVIDENCE_REQUESTED") | null;
+                authority_status?: ("PROVISIONAL" | "REVIEW_REQUIRED" | "AUTHORITATIVE") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    operations_api_analytics_operations_get: {
+        parameters: {
+            query?: {
+                experiment_id?: string | null;
+                run_id?: string | null;
+                evaluation_id?: string | null;
+                model?: string | null;
+                provider?: string | null;
+                language?: ("en" | "hi" | "hinglish") | null;
+                dataset_id?: string | null;
+                scholarship?: string | null;
+                policy_version_id?: string | null;
+                strategy?: ("closed_book" | "policy_grounded") | null;
+                scenario_category?: string | null;
+                purpose?: "development" | "held_out" | "demonstration" | "regression";
+                source?: "live" | "mock";
+                draft?: boolean;
+                from_date?: string | null;
+                to_date?: string | null;
+                finding_category?: string | null;
+                severity?: ("LOW" | "MEDIUM" | "HIGH" | "CRITICAL") | null;
+                review_status?: ("PENDING" | "CONFIRMED" | "REJECTED" | "INCONCLUSIVE" | "CORRECTED" | "EVIDENCE_REQUESTED") | null;
+                authority_status?: ("PROVISIONAL" | "REVIEW_REQUIRED" | "AUTHORITATIVE") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    counterfactuals_api_analytics_counterfactuals_get: {
+        parameters: {
+            query?: {
+                experiment_id?: string | null;
+                run_id?: string | null;
+                evaluation_id?: string | null;
+                model?: string | null;
+                provider?: string | null;
+                language?: ("en" | "hi" | "hinglish") | null;
+                dataset_id?: string | null;
+                scholarship?: string | null;
+                policy_version_id?: string | null;
+                strategy?: ("closed_book" | "policy_grounded") | null;
+                scenario_category?: string | null;
+                purpose?: "development" | "held_out" | "demonstration" | "regression";
+                source?: "live" | "mock";
+                draft?: boolean;
+                from_date?: string | null;
+                to_date?: string | null;
+                finding_category?: string | null;
+                severity?: ("LOW" | "MEDIUM" | "HIGH" | "CRITICAL") | null;
+                review_status?: ("PENDING" | "CONFIRMED" | "REJECTED" | "INCONCLUSIVE" | "CORRECTED" | "EVIDENCE_REQUESTED") | null;
+                authority_status?: ("PROVISIONAL" | "REVIEW_REQUIRED" | "AUTHORITATIVE") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    comparison_members_api_analytics_comparison_members_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                experiment_id?: string | null;
+                run_id?: string | null;
+                evaluation_id?: string | null;
+                model?: string | null;
+                provider?: string | null;
+                language?: ("en" | "hi" | "hinglish") | null;
+                dataset_id?: string | null;
+                scholarship?: string | null;
+                policy_version_id?: string | null;
+                strategy?: ("closed_book" | "policy_grounded") | null;
+                scenario_category?: string | null;
+                purpose?: "development" | "held_out" | "demonstration" | "regression";
+                source?: "live" | "mock";
+                draft?: boolean;
+                from_date?: string | null;
+                to_date?: string | null;
+                finding_category?: string | null;
+                severity?: ("LOW" | "MEDIUM" | "HIGH" | "CRITICAL") | null;
+                review_status?: ("PENDING" | "CONFIRMED" | "REJECTED" | "INCONCLUSIVE" | "CORRECTED" | "EVIDENCE_REQUESTED") | null;
+                authority_status?: ("PROVISIONAL" | "REVIEW_REQUIRED" | "AUTHORITATIVE") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    heatmap_api_analytics_heatmap_get: {
+        parameters: {
+            query: {
+                axis: "model-language" | "model-failure" | "scholarship-failure" | "scholarship-model" | "language-failure" | "scenario-model";
+                experiment_id?: string | null;
+                run_id?: string | null;
+                evaluation_id?: string | null;
+                model?: string | null;
+                provider?: string | null;
+                language?: ("en" | "hi" | "hinglish") | null;
+                dataset_id?: string | null;
+                scholarship?: string | null;
+                policy_version_id?: string | null;
+                strategy?: ("closed_book" | "policy_grounded") | null;
+                scenario_category?: string | null;
+                purpose?: "development" | "held_out" | "demonstration" | "regression";
+                source?: "live" | "mock";
+                draft?: boolean;
+                from_date?: string | null;
+                to_date?: string | null;
+                finding_category?: string | null;
+                severity?: ("LOW" | "MEDIUM" | "HIGH" | "CRITICAL") | null;
+                review_status?: ("PENDING" | "CONFIRMED" | "REJECTED" | "INCONCLUSIVE" | "CORRECTED" | "EVIDENCE_REQUESTED") | null;
+                authority_status?: ("PROVISIONAL" | "REVIEW_REQUIRED" | "AUTHORITATIVE") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    responses_api_analytics_responses_get: {
+        parameters: {
+            query?: {
+                failure_category?: string | null;
+                affected_only?: boolean;
+                offset?: number;
+                experiment_id?: string | null;
+                run_id?: string | null;
+                evaluation_id?: string | null;
+                model?: string | null;
+                provider?: string | null;
+                language?: ("en" | "hi" | "hinglish") | null;
+                dataset_id?: string | null;
+                scholarship?: string | null;
+                policy_version_id?: string | null;
+                strategy?: ("closed_book" | "policy_grounded") | null;
+                scenario_category?: string | null;
+                purpose?: "development" | "held_out" | "demonstration" | "regression";
+                source?: "live" | "mock";
+                draft?: boolean;
+                from_date?: string | null;
+                to_date?: string | null;
+                finding_category?: string | null;
+                severity?: ("LOW" | "MEDIUM" | "HIGH" | "CRITICAL") | null;
+                review_status?: ("PENDING" | "CONFIRMED" | "REJECTED" | "INCONCLUSIVE" | "CORRECTED" | "EVIDENCE_REQUESTED") | null;
+                authority_status?: ("PROVISIONAL" | "REVIEW_REQUIRED" | "AUTHORITATIVE") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scoped_findings_api_analytics_findings_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                experiment_id?: string | null;
+                run_id?: string | null;
+                evaluation_id?: string | null;
+                model?: string | null;
+                provider?: string | null;
+                language?: ("en" | "hi" | "hinglish") | null;
+                dataset_id?: string | null;
+                scholarship?: string | null;
+                policy_version_id?: string | null;
+                strategy?: ("closed_book" | "policy_grounded") | null;
+                scenario_category?: string | null;
+                purpose?: "development" | "held_out" | "demonstration" | "regression";
+                source?: "live" | "mock";
+                draft?: boolean;
+                from_date?: string | null;
+                to_date?: string | null;
+                finding_category?: string | null;
+                severity?: ("LOW" | "MEDIUM" | "HIGH" | "CRITICAL") | null;
+                review_status?: ("PENDING" | "CONFIRMED" | "REJECTED" | "INCONCLUSIVE" | "CORRECTED" | "EVIDENCE_REQUESTED") | null;
+                authority_status?: ("PROVISIONAL" | "REVIEW_REQUIRED" | "AUTHORITATIVE") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_reports_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Scope"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reports_api_reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    create_api_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Scope"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_detail_api_reports__report_id__status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_detail_api_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_api_reports__report_id__download_get: {
+        parameters: {
+            query?: {
+                format?: "pdf" | "csv" | "json";
+                section?: "observations" | "evaluation" | "findings" | "evidence" | "metrics" | "operations" | "comparisons" | "case_studies";
+            };
+            header?: never;
+            path: {
+                report_id: string;
             };
             cookie?: never;
         };

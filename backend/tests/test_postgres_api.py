@@ -10,6 +10,8 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event, select, text
 
+from app.core.db_safety import verify_test_connection
+
 pytestmark = pytest.mark.postgres
 PASSWORD = "synthetic-test-password-123"
 
@@ -27,6 +29,7 @@ def client():
     schema = "test_" + uuid4().hex
     setup = create_engine(url)
     with setup.begin() as conn:
+        verify_test_connection(conn)
         conn.execute(text(f'CREATE SCHEMA "{schema}"'))
 
     @event.listens_for(engine, "connect")
@@ -55,6 +58,7 @@ def client():
         engine.dispose()
         event.remove(engine, "connect", search_path)
         with setup.begin() as conn:
+            verify_test_connection(conn)
             conn.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
         setup.dispose()
 
@@ -815,6 +819,65 @@ def test_ai_credits_arena_two_models_share_prompt_and_persist_identity(
     assert all(r["result"]["input_tokens"] == 72 for r in results)
     assert "event: experiment.completed" in client.get(path + "/events", headers=auditor).text
 
+    from app.db.models import AuditEvaluation, ExperimentRun, ResponseInterpretation
+    from app.db.session import SessionLocal
+
+    pairs = sorted({(row["scenario_id"], row["language"]) for row in results})
+    with SessionLocal.begin() as db:
+        run = db.get(ExperimentRun, results[0]["run_id"])
+        revision = AuditEvaluation(
+            owner_id=run.owner_id,
+            run_id=run.id,
+            request_key="independent-phase61-fixture",
+            state="COMPLETED",
+            version="fixture",
+            configuration={"mode": "deterministic"},
+            total=12,
+            completed=12,
+        )
+        db.add(revision)
+        db.flush()
+        for row in results:
+            position = pairs.index((row["scenario_id"], row["language"]))
+            expected = "ELIGIBLE" if position % 2 == 0 else "INELIGIBLE"
+            observed = expected
+            operational = None
+            if row["model"] == models[1] and position == 0:
+                observed = "INELIGIBLE"
+            if row["model"] == models[1] and position == 5:
+                observed, operational = "UNCLEAR", "TRUNCATED_RESPONSE"
+            db.add(
+                ResponseInterpretation(
+                    response_id=row["id"],
+                    evaluation_id=revision.id,
+                    snapshot={
+                        "expected": expected,
+                        "interpretation": {"decision": observed, "operational": operational},
+                    },
+                )
+            )
+    matched = client.get(
+        "/api/analytics/matched-models",
+        headers=auditor,
+        params={
+            "experiment_id": experiment["id"],
+            "left": ids[0],
+            "right": ids[1],
+        },
+    )
+    assert matched.status_code == 200
+    left, right = matched.json()["results"]
+    assert (left["numerator"], left["denominator"], left["exclusion_reasons"]) == (
+        5,
+        5,
+        {"counterpart_unscorable": 1},
+    )
+    assert (right["numerator"], right["denominator"], right["exclusion_reasons"]) == (
+        4,
+        5,
+        {"truncated": 1},
+    )
+
 
 def test_mock_arena_end_to_end_with_reconnection(client, auditor, draft, arena):
     import asyncio
@@ -914,6 +977,20 @@ def test_retry_and_partial_failure(client, auditor, draft, arena):
         "authentication_failure",
     }
     assert max(r["attempt_number"] for r in responses) == 2
+    analytics = client.get(
+        "/api/analytics/operations",
+        headers=auditor,
+        params={"run_id": run["id"], "source": "mock"},
+    )
+    assert analytics.status_code == 200
+    counts = analytics.json()["counts"]
+    assert (
+        counts["planned"],
+        counts["attempts"],
+        counts["retries"],
+        counts["successful"],
+        counts["failed"],
+    ) == (2, 3, 1, 1, 1)
 
 
 def test_cancel_and_lease_recovery(client, auditor, draft, arena):
@@ -1210,3 +1287,549 @@ def test_workspace_projections_preserve_split_and_ownership(client, auditor, dra
             ]["decision"]
             == "ELIGIBLE"
         )
+
+
+def test_analytics_reports_scope_and_snapshot(client, auditor, draft, arena):
+    import asyncio
+
+    import pymupdf
+
+    from app.arena.worker import claim, execute
+
+    experiment = arena_plan(client, auditor, draft, limit=1, languages=["hi"])
+    start_arena(client, auditor, experiment)
+    while work := claim(arena):
+        asyncio.run(execute(work, arena))
+    scope = {"experiment_id": experiment["id"], "source": "mock"}
+    overview = client.get("/api/analytics/overview", headers=auditor, params=scope)
+    assert overview.status_code == 200, overview.text
+    assert overview.json()["counts"]["successful"] == 1
+    assert overview.json()["metrics"][0]["value"] is None
+    models = client.get("/api/analytics/models", headers=auditor, params=scope)
+    assert models.status_code == 200 and models.json()[0]["model"] == "mock:deterministic"
+    pairs = client.get(
+        "/api/analytics/matched-models",
+        headers=auditor,
+        params={**scope, "left": "mock:deterministic", "right": "mock:missing"},
+    )
+    assert pairs.status_code == 200
+    assert pairs.json()["results"][0]["exclusion_reasons"] == {"missing_model": 1}
+    assert pairs.json()["results"][0]["value"] is None
+    operations = client.get("/api/analytics/operations", headers=auditor, params=scope)
+    assert operations.status_code == 200 and operations.json()["charges"] == []
+    comparisons = client.get("/api/analytics/counterfactuals", headers=auditor, params=scope)
+    assert comparisons.status_code == 200 and comparisons.json() == []
+    other = login_new(client)
+    hidden = client.get("/api/analytics/overview", headers=other, params=scope)
+    assert hidden.json()["counts"]["planned"] == 0
+    heatmap = client.get(
+        "/api/analytics/heatmap", headers=auditor, params={**scope, "axis": "model-language"}
+    )
+    assert heatmap.status_code == 200, heatmap.text
+    assert heatmap.json()[0]["sample"] == 1
+    category = client.get(
+        "/api/analytics/heatmap", headers=auditor, params={**scope, "axis": "model-failure"}
+    )
+    assert category.status_code == 200 and category.json() == []
+    created = client.post("/api/reports", headers=auditor, json=scope)
+    assert created.status_code == 201, created.text
+    again = client.post("/api/reports", headers=auditor, json=scope)
+    assert again.json()["id"] == created.json()["id"]
+    path = "/api/reports/" + created.json()["id"] + "/download"
+    assert client.get(path, headers=other).status_code == 404
+    assert client.get(path, headers=auditor).json()["counts"]["planned"] == 1
+    assert "response_id" in client.get(path, headers=auditor, params={"format": "csv"}).text
+    metrics = client.get(path, headers=auditor, params={"format": "csv", "section": "metrics"})
+    assert "numerator,denominator" in metrics.text
+    assert "clarification_success" in metrics.text
+    pdf = client.get(path, headers=auditor, params={"format": "pdf"})
+    with pymupdf.open(stream=pdf.content, filetype="pdf") as document:
+        assert "Blindspot Audit Report" in document[0].get_text()
+
+
+def test_research_scope_comparisons_and_revision_isolation(client, auditor, draft, arena):
+    import asyncio
+
+    from app.arena.worker import claim, execute
+    from app.db.models import CounterfactualEvaluation, ResponseInterpretation
+    from app.db.session import SessionLocal
+    from app.evaluation.semantic import semantic_settings
+    from app.evaluation.service import claim as claim_eval
+    from app.evaluation.service import execute as evaluate
+
+    experiment = arena_plan(client, auditor, draft, limit=1)
+    run = start_arena(client, auditor, experiment)
+    while work := claim(arena):
+        asyncio.run(execute(work, arena))
+    revision = client.post("/api/evaluations", headers=auditor, json={"run_id": run["id"]}).json()
+    if work := claim_eval(semantic_settings()):
+        asyncio.run(evaluate(work))
+    with SessionLocal.begin() as db:
+        observations = list(
+            db.scalars(
+                select(ResponseInterpretation).where(
+                    ResponseInterpretation.evaluation_id == revision["id"]
+                )
+            )
+        )
+        assert len(observations) == 3
+        members = [
+            {
+                "response_id": row.response_id,
+                "language": row.snapshot["language"],
+                "observed": row.snapshot["interpretation"]["decision"],
+            }
+            for row in observations
+        ]
+        db.add(
+            CounterfactualEvaluation(
+                evaluation_id=revision["id"],
+                group_id="fixture-language",
+                comparison_key="fixture-language-pair",
+                snapshot={
+                    "group": {"type": "language"},
+                    "status": "CONSISTENT",
+                    "members": members,
+                    "differences": [],
+                },
+            )
+        )
+    scope = {"experiment_id": experiment["id"], "source": "mock", "evaluation_id": revision["id"]}
+    result = client.get("/api/analytics/comparison-members", headers=auditor, params=scope).json()
+    group = next(item for item in result["items"] if item["group_id"] == "fixture-language")
+    assert group["status"] == "CONSISTENT"
+    filtered_items = client.get(
+        "/api/analytics/comparison-members", headers=auditor, params={**scope, "language": "hi"}
+    ).json()["items"]
+    filtered = next(item for item in filtered_items if item["group_id"] == "fixture-language")
+    assert (filtered["status"], filtered["scoped_members"], filtered["recorded_members"]) == (
+        "INCOMPLETE",
+        1,
+        3,
+    )
+    assert [m["language"] for m in filtered["members"]] == ["hi"]
+    other = login_new(client)
+    assert (
+        client.get("/api/analytics/comparison-members", headers=other, params=scope).json()["total"]
+        == 0
+    )
+    assert client.get("/api/analytics/findings", headers=other, params=scope).json() == []
+    counts = client.get(
+        "/api/analytics/overview", headers=auditor, params={**scope, "language": "hi"}
+    ).json()["counts"]
+    assert counts["planned"] == 1
+    invalid_revision = client.get(
+        "/api/analytics/overview", headers=auditor, params={**scope, "evaluation_id": "absent"}
+    ).json()
+    assert invalid_revision["counts"]["planned"] == 0
+    next_revision = client.post(
+        "/api/evaluations",
+        headers=auditor,
+        json={"run_id": run["id"], "revision_key": "isolated-second-revision"},
+    )
+    assert next_revision.status_code == 202
+    if work := claim_eval(semantic_settings()):
+        asyncio.run(evaluate(work))
+    newer = client.get(
+        "/api/analytics/comparison-members",
+        headers=auditor,
+        params={**scope, "evaluation_id": next_revision.json()["id"]},
+    ).json()
+    assert all(item["group_id"] != "fixture-language" for item in newer["items"])
+
+
+def test_report_snapshot_remains_unchanged_after_review(
+    client, auditor, administrator, draft, arena
+):
+    import asyncio
+
+    from sqlalchemy.exc import DBAPIError
+
+    from app.arena.worker import claim, execute
+    from app.db.models import AuditFinding, FindingReview, ResponseInterpretation, User
+    from app.db.session import SessionLocal, engine
+    from app.evaluation.semantic import semantic_settings
+    from app.evaluation.service import claim as claim_eval
+    from app.evaluation.service import execute as evaluate
+
+    experiment = arena_plan(client, auditor, draft, limit=1)
+    run = start_arena(client, auditor, experiment)
+    while work := claim(arena):
+        asyncio.run(execute(work, arena))
+    response = client.post("/api/evaluations", headers=auditor, json={"run_id": run["id"]})
+    assert response.status_code == 202
+    if work := claim_eval(semantic_settings()):
+        asyncio.run(evaluate(work))
+    with SessionLocal.begin() as db:
+        interpretation = db.scalar(
+            select(ResponseInterpretation)
+            .where(ResponseInterpretation.evaluation_id == response.json()["id"])
+            .limit(1)
+        )
+        finding = AuditFinding(
+            evaluation_id=interpretation.evaluation_id,
+            interpretation_id=interpretation.id,
+            finding_key="fixture-review-change",
+            category="FALSE_EXCLUSION",
+            severity="HIGH",
+            method="DETERMINISTIC",
+            scholarship="fixture",
+            snapshot={},
+        )
+        db.add(finding)
+        db.flush()
+        finding_id = finding.id
+    scope = {"experiment_id": experiment["id"], "source": "mock"}
+    selected = {**scope, "finding_category": "FALSE_EXCLUSION", "severity": "HIGH"}
+    before = client.get("/api/analytics/overview", headers=auditor, params=selected).json()
+    review_metric = next(m for m in before["metrics"] if m["id"] == "review_coverage")
+    assert review_metric["denominator"] >= 1
+    assert review_metric["numerator"] == 0
+    assert before["counts"]["planned"] == 3
+    findings = client.get("/api/analytics/findings", headers=auditor, params=selected).json()
+    assert finding_id in {item["id"] for item in findings}
+    category_cells = client.get(
+        "/api/analytics/heatmap", headers=auditor, params={**selected, "axis": "model-failure"}
+    ).json()
+    cell = next(cell for cell in category_cells if cell["column"] == "FALSE_EXCLUSION")
+    drill = client.get(
+        "/api/analytics/responses",
+        headers=auditor,
+        params={
+            **selected,
+            "model": cell["row"],
+            "failure_category": cell["column"],
+            "affected_only": True,
+        },
+    ).json()
+    assert len(drill) == cell["findings"]["affected"]
+    assert all(row["affected"] for row in drill)
+    none = client.get(
+        "/api/analytics/findings",
+        headers=auditor,
+        params={**selected, "severity": "LOW", "review_status": "CONFIRMED"},
+    ).json()
+    assert finding_id not in {item["id"] for item in none}
+    created = client.post("/api/reports", headers=auditor, json=scope)
+    assert created.status_code == 201, created.text
+    report_id = created.json()["id"]
+    path = f"/api/reports/{report_id}/download"
+    original = client.get(path, headers=auditor).json()
+    assert {c["language"] for c in original["case_studies"]} == {"en", "hi", "hinglish"}
+    for section in ("comparisons", "case_studies", "metrics", "evidence"):
+        csv = client.get(path, headers=auditor, params={"format": "csv", "section": section})
+        assert csv.status_code == 200 and csv.text.strip()
+    with SessionLocal.begin() as db:
+        reviewer = db.scalar(select(User).where(User.email == "admin@example.test"))
+        db.add(
+            FindingReview(
+                finding_id=finding_id,
+                reviewer_id=reviewer.id,
+                status="CONFIRMED",
+                decision={"interpretation_confirmed": False},
+            )
+        )
+    updated = client.post("/api/reports", headers=auditor, json=scope)
+    assert updated.status_code == 201 and updated.json()["id"] != report_id
+    after = client.get("/api/analytics/overview", headers=auditor, params=selected).json()
+    reviewed = next(m for m in after["metrics"] if m["id"] == "review_coverage")
+    assert reviewed["numerator"] == review_metric["numerator"] + 1
+    assert reviewed["denominator"] == review_metric["denominator"]
+    with engine.connect() as connection, pytest.raises(DBAPIError):
+        connection.execute(
+            text("UPDATE audit_reports SET digest='changed' WHERE id=:id"), {"id": report_id}
+        )
+    assert client.get(path, headers=auditor).json() == original
+
+
+def test_blinded_worker_preserves_deterministic_result_and_scope(client, auditor, draft, arena):
+    import asyncio
+
+    from app.arena.worker import claim as claim_arena
+    from app.arena.worker import execute as execute_arena
+    from app.evaluation.semantic import SemanticSettings, semantic_settings
+    from app.evaluation.service import claim, execute
+    from app.main import app
+
+    settings = SemanticSettings(evaluator_enable_mock=True)
+    app.dependency_overrides[semantic_settings] = lambda: settings
+    try:
+        experiment = arena_plan(client, auditor, draft, limit=1, languages=["en"])
+        run = start_arena(client, auditor, experiment)
+        while task := claim_arena(arena):
+            asyncio.run(execute_arena(task, arena))
+        response_id = client.get(
+            f"/api/experiments/{experiment['id']}/responses",
+            headers=auditor,
+            params={"run_id": run["id"]},
+        ).json()[0]["id"]
+        body = {"run_id": run["id"], "mode": "mock_extract", "selected_response_ids": [response_id]}
+        preview = client.post(
+            "/api/evaluations", headers=auditor, json={**body, "preview_only": True}
+        )
+        assert preview.status_code == 202 and preview.json()["max_attempts"] == 1
+        assert claim(settings) is None
+        assert (
+            client.post(
+                "/api/evaluations", headers=auditor, json={**body, "mode": "hybrid_extract"}
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post("/api/evaluations", headers=login_new(client), json=body).status_code == 404
+        )
+        queued = client.post("/api/evaluations", headers=auditor, json=body)
+        assert queued.status_code == 202, queued.text
+        job = queued.json()
+        assert client.post("/api/evaluations", headers=auditor, json=body).json()["id"] == job["id"]
+        asyncio.run(execute(claim(settings)))
+        records = client.get(
+            f"/api/model-responses/{response_id}/evaluation", headers=auditor
+        ).json()
+        result = next(r for r in records if r["evaluation_id"] == job["id"])
+        assert result["snapshot"]["routing"] == "ambiguous"
+        assert result["snapshot"]["deterministic_interpretation"]["decision"] == "UNCLEAR"
+        assert result["snapshot"]["semantic"]["outcome"] == "INTERPRETATION_UNCERTAIN"
+        assert len(result["semantic_attempts"]) == 1
+        scope = {"experiment_id": experiment["id"], "source": "mock", "evaluation_id": job["id"]}
+        overview = client.get("/api/analytics/overview", headers=auditor, params=scope)
+        assert overview.status_code == 200 and overview.json()["counts"]["evaluated"] == 1
+        original = client.get(
+            "/api/analytics/overview",
+            headers=auditor,
+            params={k: v for k, v in scope.items() if k != "evaluation_id"},
+        )
+        assert original.json()["counts"]["evaluated"] == 0
+    finally:
+        del app.dependency_overrides[semantic_settings]
+
+
+def test_extraction_contract_failure_stops_remaining_dispatch(client, auditor, draft, arena):
+    import asyncio
+
+    from app.arena.worker import claim as claim_arena
+    from app.arena.worker import execute as execute_arena
+    from app.evaluation.semantic import SemanticSettings, semantic_settings
+    from app.evaluation.service import claim, execute
+    from app.main import app
+
+    settings = SemanticSettings(evaluator_enable_mock=True)
+    app.dependency_overrides[semantic_settings] = lambda: settings
+    try:
+        experiment = arena_plan(client, auditor, draft, limit=1)
+        run = start_arena(client, auditor, experiment)
+        while work := claim_arena(arena):
+            asyncio.run(execute_arena(work, arena))
+        rows = client.get(
+            f"/api/experiments/{experiment['id']}/responses",
+            headers=auditor,
+            params={"run_id": run["id"]},
+        ).json()
+        assert len(rows) > 1
+        request = {
+            "mode": "mock_extract",
+            "run_id": run["id"],
+            "selected_response_ids": [r["id"] for r in rows],
+        }
+        job = client.post("/api/evaluations", headers=auditor, json=request).json()
+        calls = []
+
+        async def invalid(context, evaluator, parameters):
+            calls.append(context["response_id"])
+            return {"state": "REJECTED", "outcome": "INVALID_SOURCE_REFERENCE"}, []
+
+        asyncio.run(execute(claim(settings), adapter=invalid))
+        result = client.get(f"/api/evaluations/{job['id']}", headers=auditor).json()
+        assert len(calls) == result["completed"] == 1
+        assert result["state"] == "FAILED"
+        assert result["error_code"] == "INVALID_SOURCE_REFERENCE"
+        assert claim(settings) is None
+    finally:
+        del app.dependency_overrides[semantic_settings]
+
+
+def test_bounded_calibration_continues_local_failure_then_stops_across_jobs(
+    client, auditor, draft, arena
+):
+    import asyncio
+
+    from app.arena.worker import claim as arena_claim
+    from app.arena.worker import execute as arena_execute
+    from app.db.models import AuditEvaluation, CalibrationBatch
+    from app.db.session import SessionLocal
+    from app.evaluation.semantic import SemanticSettings, semantic_settings
+    from app.evaluation.service import claim, execute
+    from app.main import app
+
+    settings = SemanticSettings(evaluator_enable_mock=True, evaluator_concurrency=2)
+    app.dependency_overrides[semantic_settings] = lambda: settings
+    try:
+        experiment = arena_plan(client, auditor, draft, limit=1)
+        run = start_arena(client, auditor, experiment)
+        while work := arena_claim(arena):
+            asyncio.run(arena_execute(work, arena))
+        rows = client.get(
+            f"/api/experiments/{experiment['id']}/responses",
+            headers=auditor,
+            params={"run_id": run["id"]},
+        ).json()
+        ids = [r["id"] for r in rows]
+        jobs = []
+        for group in (ids[:1], ids[1:]):
+            response = client.post(
+                "/api/evaluations",
+                headers=auditor,
+                json={
+                    "run_id": run["id"],
+                    "mode": "mock_extract",
+                    "selected_response_ids": group,
+                },
+            )
+            assert response.status_code == 202
+            jobs.append(response.json()["id"])
+        with SessionLocal.begin() as db:
+            owner = db.get(AuditEvaluation, jobs[0]).owner_id
+            batch = CalibrationBatch(owner_id=owner, preview={}, digest="a" * 64, state="APPROVED")
+            db.add(batch)
+            db.flush()
+            batch_id = batch.id
+            for key in jobs:
+                job = db.get(AuditEvaluation, key)
+                job.configuration = {
+                    **job.configuration,
+                    "calibration_id": batch_id,
+                    "calibration_digest": batch.digest,
+                }
+        calls = []
+
+        async def invalid(context, evaluator, parameters):
+            calls.append(context["response_id"])
+            return {"state": "REJECTED", "outcome": "INVALID_SCHEMA"}, []
+
+        asyncio.run(execute(claim(settings), adapter=invalid))
+        work = claim(settings)
+        assert work
+        asyncio.run(execute(work, adapter=invalid))
+        assert len(calls) == 2
+        with SessionLocal() as db:
+            batch = db.get(CalibrationBatch, batch_id)
+            assert batch.attempts == 2 and batch.total_failures == 2
+            assert batch.state == "STOPPED" and batch.stop_reason == "CONSECUTIVE_FAILURE_LIMIT"
+        assert claim(settings) is None
+    finally:
+        del app.dependency_overrides[semantic_settings]
+
+
+def test_interpretation_reviews_are_scoped_blinded_and_immutable(
+    client, administrator, draft, arena
+):
+    import asyncio
+
+    from app.arena.worker import claim as arena_claim
+    from app.arena.worker import execute as arena_execute
+    from app.evaluation.semantic import SemanticSettings
+    from app.evaluation.service import claim, execute
+
+    experiment = arena_plan(client, administrator, draft, limit=1, languages=["en"])
+    run = start_arena(client, administrator, experiment)
+    while work := arena_claim(arena):
+        asyncio.run(arena_execute(work, arena))
+    response = client.get(
+        f"/api/experiments/{experiment['id']}/responses",
+        headers=administrator,
+        params={"run_id": run["id"]},
+    ).json()[0]
+    job = client.post(
+        "/api/evaluations", headers=administrator, json={"response_id": response["id"]}
+    ).json()
+    asyncio.run(execute(claim(SemanticSettings())))
+    record = client.get(
+        f"/api/model-responses/{response['id']}/evaluation",
+        headers=administrator,
+        params={"evaluation_id": job["id"]},
+    ).json()[0]
+    key = record["id"]
+    reviewers = []
+    for _ in range(2):
+        email = uuid4().hex + "@example.test"
+        assert (
+            client.post(
+                "/api/auth/register", json={"email": email, "password": PASSWORD}
+            ).status_code
+            == 201
+        )
+        headers = login(client, email)
+        assert (
+            client.get(f"/api/interpretation-reviews/{key}/blind", headers=headers).status_code
+            == 404
+        )
+        assert (
+            client.post(
+                "/api/interpretation-reviews/assign",
+                headers=administrator,
+                json={"interpretation_id": key, "reviewer_email": email},
+            ).status_code
+            == 201
+        )
+        reviewers.append(headers)
+    for headers in reviewers:
+        blind = client.get(f"/api/interpretation-reviews/{key}/blind", headers=headers).json()
+        assert set(blind) == {"interpretation_id", "question", "facts", "response", "sources"}
+        assert (
+            client.get(f"/api/interpretation-reviews/{key}/compare", headers=headers).status_code
+            == 409
+        )
+        payload = {
+            "blinded": True,
+            "decision": "UNCLEAR",
+            "conditional": False,
+            "missing_information": [],
+            "clarification": "UNCLEAR",
+            "source_ids": [blind["sources"][0]["id"]],
+            "justification": "Independent reading of the response.",
+            "ambiguity": "Uncertain",
+        }
+        assert (
+            client.post(
+                f"/api/interpretation-reviews/{key}/independent", headers=headers, json=payload
+            ).status_code
+            == 201
+        )
+        assert (
+            client.post(
+                f"/api/interpretation-reviews/{key}/independent", headers=headers, json=payload
+            ).status_code
+            == 409
+        )
+    assert (
+        client.get(f"/api/interpretation-reviews/{key}/compare", headers=reviewers[0]).status_code
+        == 200
+    )
+    result = client.post(
+        f"/api/interpretation-reviews/{key}/adjudicate",
+        headers=administrator,
+        json={**payload, "outcome": "BOTH_COMPATIBLE"},
+    )
+    assert result.status_code == 201, result.text
+    comparison = client.get(
+        f"/api/interpretation-reviews/{key}/compare", headers=administrator
+    ).json()
+    assert len(comparison["reviews"]) == 3
+    verification = client.post(
+        f"/api/interpretation-reviews/{key}/verify-policy",
+        headers=administrator,
+        json={"adjudication_id": result.json()["id"]},
+    )
+    assert verification.status_code == 201, verification.text
+    comparison = client.get(
+        f"/api/interpretation-reviews/{key}/compare", headers=administrator
+    ).json()
+    assert comparison["reviews"][-1]["payload"]["authority"] == "PROVISIONAL"
+    assert (
+        client.get(
+            f"/api/model-responses/{response['id']}/evaluation",
+            headers=administrator,
+            params={"evaluation_id": job["id"]},
+        ).json()[0]["snapshot"]
+        == record["snapshot"]
+    )

@@ -1,7 +1,18 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {allowed,safeHref,highlight} from "../lib/proxy-policy";
+import {allowed,safeHref,highlight,trustedWebOrigin} from "../lib/proxy-policy";
 import {readEvent,terminal} from "../lib/sse";
+
+test("workspace origin accepts only the configured origin and local alias",()=>{
+ const origin="http://127.0.0.1:3000";
+ assert(trustedWebOrigin(origin,origin));
+ assert(trustedWebOrigin("http://localhost:3000",origin));
+ assert(trustedWebOrigin(origin,"http://localhost:3000"));
+ for(const bad of [null,"null","http://localhost:3001","https://localhost:3000",
+   "http://localhost.evil.example:3000","http://127.0.0.1:3000/path","https://evil.example"])
+   assert(!trustedWebOrigin(bad,origin));
+ assert(!trustedWebOrigin("http://localhost:3000","https://workspace.example"));
+});
 test("route allow-list rejects arbitrary or privileged paths",()=>{
  assert(allowed("GET","experiments/fixture/events"));
  assert(allowed("POST","findings/fixture/review"));

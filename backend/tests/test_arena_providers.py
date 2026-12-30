@@ -167,3 +167,28 @@ def test_compatible_refuses_redirects_and_uses_separate_key(inference_parameters
             )
         )
     assert destinations == ["approved.example"]
+
+
+@pytest.mark.parametrize("reasoning", [None, 0, 740])
+def test_gateway_reasoning_usage_is_optional_and_does_not_change_totals(reasoning):
+    from app.arena.providers import normalize
+
+    usage = {"prompt_tokens": 140, "completion_tokens": 768, "total_tokens": 908}
+    if reasoning is not None:
+        usage["completion_tokens_details"] = {"reasoning_tokens": reasoning}
+    result = normalize(
+        {"provider": "ai_credits", "model": "google/fixture"},
+        {
+            "choices": [{"message": {"content": "Partial answer"}, "finish_reason": "length"}],
+            "usage": usage,
+            "model": "fixture",
+        },
+        None,
+    )
+    assert (result["input_tokens"], result["output_tokens"], result["total_tokens"]) == (
+        140,
+        768,
+        908,
+    )
+    assert result["usage_details"] == (None if reasoning is None else {"thought_tokens": reasoning})
+    assert result["finish_reason"] == "length"

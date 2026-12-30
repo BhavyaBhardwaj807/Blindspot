@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth.demo import is_demo_viewer
 from app.auth.security import admin, current_user, passwords, token_for
 from app.contracts import (
     ApplicantView,
@@ -15,6 +16,7 @@ from app.contracts import (
     UserView,
     VersionView,
 )
+from app.core.config import get_settings
 from app.db.models import (
     Applicant,
     Evaluation,
@@ -97,6 +99,8 @@ class EvaluateInput(Payload):
 
 @router.post("/auth/register", status_code=201)
 def register(data: Credentials, db: Session = DB):
+    if get_settings().demo_mode:
+        raise HTTPException(403, "Registration is disabled in the public demo")
     if db.scalar(select(User).where(User.email == data.email)):
         raise HTTPException(409, "Account already exists")
     user = User(email=data.email, password_hash=passwords.hash(data.password), role="auditor")
@@ -108,7 +112,13 @@ def register(data: Credentials, db: Session = DB):
 @router.post("/auth/login")
 def login(data: Credentials, db: Session = DB):
     user = db.scalar(select(User).where(User.email == data.email))
-    if user is None or not passwords.verify(data.password, user.password_hash):
+    if get_settings().demo_mode and (user is None or not is_demo_viewer(user.email)):
+        raise HTTPException(401, "Invalid credentials")
+    try:
+        valid = user is not None and passwords.verify(data.password, user.password_hash)
+    except (ValueError, TypeError):
+        valid = False
+    if not valid:
         raise HTTPException(401, "Invalid credentials")
     return {"access_token": token_for(user), "token_type": "bearer"}
 

@@ -1,11 +1,12 @@
 from datetime import UTC, datetime, timedelta
 
 import jwt
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pwdlib import PasswordHash
 from sqlalchemy.orm import Session
 
+from app.auth.demo import demo_request_allowed, is_demo_viewer
 from app.core.config import get_settings
 from app.db.models import User
 from app.db.session import get_db
@@ -31,6 +32,7 @@ def token_for(user: User) -> str:
 
 
 def current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
     db: Session = Depends(get_db),
 ) -> User:
@@ -51,6 +53,11 @@ def current_user(
     user = db.get(User, payload["sub"])
     if user is None:
         raise error
+    if get_settings().demo_mode:
+        if not is_demo_viewer(user.email) or not demo_request_allowed(
+            request.method, request.url.path
+        ):
+            raise HTTPException(403, "Demo access is read-only")
     return user
 
 

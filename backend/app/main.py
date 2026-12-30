@@ -8,13 +8,18 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from app.analytics import router as analytics_router
 from app.api import router
 from app.arena.api import router as arena_router
 from app.audits.api import router as audit_router
 from app.core.config import get_settings
-from app.core.middleware import RequestMiddleware
+from app.core.middleware import AuthRateLimit, RequestMiddleware
+from app.core.release import validate_release
 from app.db.session import engine
 from app.evaluation.api import router as evaluation_router
+from app.evaluation.calibration_api import router as calibration_router
+from app.evaluation.interpretation_review import router as interpretation_review_router
+from app.reports import router as reports_router
 from app.workspace import router as workspace_router
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -23,7 +28,7 @@ logger = logging.getLogger("blindspot")
 
 @asynccontextmanager
 async def lifespan(app):
-    get_settings().require_secret()
+    validate_release()
     yield
     engine.dispose()
 
@@ -32,6 +37,9 @@ app = FastAPI(
     title="Blindspot Policy Intelligence",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url=None if get_settings().app_env == "production" else "/docs",
+    redoc_url=None if get_settings().app_env == "production" else "/redoc",
+    openapi_url=None if get_settings().app_env == "production" else "/openapi.json",
     description="Research evaluations of documented eligibility. No award decisions.",
 )
 app.add_middleware(
@@ -43,11 +51,16 @@ app.add_middleware(
     expose_headers=["X-Request-ID", "X-Run-ID"],
 )
 app.add_middleware(RequestMiddleware)
+app.add_middleware(AuthRateLimit)
 app.include_router(router)
 app.include_router(audit_router)
 app.include_router(arena_router)
 app.include_router(evaluation_router)
+app.include_router(calibration_router)
+app.include_router(interpretation_review_router)
 app.include_router(workspace_router)
+app.include_router(analytics_router)
+app.include_router(reports_router)
 
 
 def error(request, status, code, message):

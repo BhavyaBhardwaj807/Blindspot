@@ -1,5 +1,5 @@
 import {expect,test,type Page} from "@playwright/test";
-import {mkdir} from "node:fs/promises";
+import {mkdir,writeFile} from "node:fs/promises";
 import {join} from "node:path";
 
 const fixture=JSON.parse(process.env.BLINDSPOT_E2E_FIXTURE||"{}") as {
@@ -15,7 +15,38 @@ async function shot(page:Page,name:string){
  await mkdir(out,{recursive:true});await page.screenshot({path:join(out,name+".png"),fullPage:true,animations:"disabled"});
 }
 
+test("independent interpretation review stays blinded until submission",async({page})=>{
+ const key="review-fixture",source="source-fixture";
+ let submitted=false,compared=false;
+ await page.route("**/api/interpretation-reviews/**",async route=>{
+  const path=new URL(route.request().url()).pathname;
+  if(path.endsWith("/queue"))return route.fulfill({json:[{interpretation_id:key,submitted}]});
+  if(path.endsWith("/blind"))return route.fulfill({json:{interpretation_id:key,
+   question:"Can I apply?",facts:{income:100},response:"Please confirm your income.",
+   sources:[{id:source,text:"Please confirm your income.",start:0,end:27}]}});
+  if(path.endsWith("/independent")){
+   const body=route.request().postDataJSON();
+   expect(body.blinded).toBe(true);expect(body.source_ids).toEqual([source]);
+   submitted=true;return route.fulfill({status:201,json:{id:"saved"}});
+  }
+  if(path.endsWith("/compare"))compared=true;
+  return route.abort();
+ });
+ await login(page);await page.goto("/findings");
+ await page.getByRole("button",{name:/review-f/}).click();
+ await expect(page.getByText("Can I apply?")).toBeVisible();
+ await page.getByRole("combobox",{name:"Interpretation",exact:true}).selectOption("INSUFFICIENT_INFORMATION");
+ await page.getByLabel("I have not seen automated or other reviewers’ interpretations").check();
+ await page.getByLabel("Please confirm your income.").check();
+ await page.getByLabel("Ambiguity assessment").fill("Income is missing.");
+ await page.getByLabel("Justification").fill("The response requests the missing income.");
+ await page.getByRole("button",{name:"Record independent review"}).click();
+ await expect(page.getByText("Independent review recorded.")).toBeVisible();
+ expect(submitted).toBe(true);expect(compared).toBe(false);
+});
+
 test("protected routing, expired session, login and responsive navigation",async({page,context})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto("/policies");await expect(page).toHaveURL(/\/login/);
  const jwt=process.env.BLINDSPOT_E2E_EXPIRED_TOKEN;
  if(jwt){
@@ -89,8 +120,14 @@ test("actual mock workflow generates cases, plans, streams, compares and evaluat
  await expect(page.locator('[lang="hi"]').first()).toBeVisible();
  await shot(page,"model-arena");
  await page.getByRole("button",{name:"Evaluate run"}).click();
- await expect(page.getByText(/evaluator 4\.0\.0/)).toBeVisible();
- await expect(page.getByText("6/6 responses · evaluator 4.0.0")).toBeVisible({timeout:20000});
+ await expect(page.getByText(/evaluator 4\.2\.0/)).toBeVisible();
+ await expect(page.getByText("6/6 responses · evaluator 4.2.0")).toBeVisible({timeout:20000});
+ const interpretation = page.getByText("Stored response interpretation", {exact:true}).first();
+ await expect(interpretation).toBeVisible();
+ const stored = page.waitForResponse(response =>
+  response.request().method()==="GET" && response.url().includes("/evaluation?evaluation_id=") && response.ok());
+ await interpretation.click();
+ await stored;
  console.log("Mock workflow API requests:",requests.length,"start:",requests.filter(r=>r.endsWith("/start")).length,"SSE:",requests.filter(r=>r.endsWith("/events")).length);
 });
 test("persisted finding evidence and administrator review",async({page})=>{
@@ -117,8 +154,8 @@ test("auditor isolation, report completeness, and real API error states",async({
  await page.getByRole("button",{name:"Create account",exact:true}).click();await expect(page).toHaveURL(/\/overview$/);
  await page.goto("/findings/"+fixture.finding);await expect(page.getByRole("alert").filter({hasText:"Finding not found"})).toBeVisible();
  await page.goto("/policies/"+fixture.policy);await expect(page.getByRole("button",{name:"Submit for review"})).toHaveCount(0);
- await page.goto("/heatmap");await expect(page.getByText("Aggregate analytics are unavailable")).toBeVisible();
- await page.goto("/reports");await expect(page.getByRole("button",{name:"Export PDF"})).toBeDisabled();
+ await page.goto("/heatmap");await expect(page.getByText("No matching execution data")).toBeVisible();
+ await page.goto("/reports");await expect(page.getByRole("button",{name:"Generate report"})).toBeDisabled();
  const denied=await page.request.post("/api/auth/logout",{headers:{Origin:"https://elsewhere.example"},data:{}});
  expect(denied.status()).toBe(403);
  const blocked=await page.request.get("/api/admin/policies");
@@ -143,4 +180,72 @@ test("Audit Lab keeps AI Credits models independently selectable",async({page})=
  await expect(openai).toBeChecked();
  await expect(page.getByLabel("Temperature")).toBeDisabled();
  await expect(page.getByLabel("Seed")).toBeDisabled();
+});
+
+
+test("audit report preview saves a downloadable immutable snapshot",async({page})=>{
+ await login(page);
+ await page.goto("/reports");
+ await page.getByLabel("Experiment").selectOption({label:"Evidence review fixture"});
+ await page.getByLabel("Response source").selectOption("mock");
+ await page.getByRole("button",{name:"Preview report"}).click();
+ await expect(page.getByRole("button",{name:"Generate report"})).toBeEnabled();
+ await page.getByRole("button",{name:"Generate report"}).click();
+ const link=page.getByRole("link",{name:"Export PDF"}).first();
+ await expect(link).toBeVisible();
+ const response=await page.request.get((await link.getAttribute("href"))!);
+ expect(response.ok()).toBe(true);
+ expect(response.headers()["content-type"]).toContain("application/pdf");
+ expect((await response.body()).subarray(0,5).toString()).toBe("%PDF-");
+ const artifacts=process.env.BLINDSPOT_PHASE6_ARTIFACTS;
+ if(artifacts){
+  await mkdir(artifacts,{recursive:true});
+  await writeFile(join(artifacts,"sample-report.pdf"),await response.body());
+  const download=(await link.getAttribute("href"))!;
+  for(const format of ["json","csv"]){
+   const exported=await page.request.get(download.replace("format=pdf","format="+format)+(format==="csv"?"&section=metrics":""));
+   expect(exported.ok()).toBe(true);
+   await writeFile(join(artifacts,"sample-report."+format),await exported.body());
+  }
+  await page.screenshot({path:join(artifacts,"reports.png"),fullPage:true,animations:"disabled"});
+ }
+});
+
+test("heatmap opens the persisted mock response population",async({page})=>{
+ await login(page);
+ await page.goto("/heatmap");
+ await page.getByLabel("Response source").selectOption("mock");
+ const cell=page.getByRole("button",{name:/n=[1-9]/}).first();
+ await expect(cell).toBeVisible();
+ await cell.click();
+ await expect(page.getByRole("columnheader",{name:"Expected"})).toBeVisible();
+ await expect(page.locator("main table").last().locator("tbody tr").first()).toBeVisible();
+ const artifacts=process.env.BLINDSPOT_PHASE6_ARTIFACTS;
+ if(artifacts){
+  await mkdir(artifacts,{recursive:true});
+  await page.screenshot({path:join(artifacts,"heatmap.png"),fullPage:true,animations:"disabled"});
+ }
+});
+
+test("research scope follows navigation and retains language filters",async({page})=>{
+ await login(page);
+ await page.goto("/overview");
+ await page.getByLabel("Response source").selectOption("mock");
+ await page.getByText("Research filters",{exact:true}).click();
+ await page.getByLabel("Language",{exact:true}).selectOption("hi");
+ await expect(page).toHaveURL(/language=hi/);
+ await page.getByRole("link",{name:"Explore results"}).click();
+ await expect(page).toHaveURL(/\/heatmap\?.*language=hi/);
+ await expect(page.getByLabel("Response source")).toHaveValue("mock");
+ await page.getByText("Research filters",{exact:true}).click();
+ await expect(page.getByLabel("Language",{exact:true})).toHaveValue("hi");
+});
+
+test("comparison workspace exposes scoped empty populations",async({page})=>{
+ await login(page);
+ await page.goto("/comparison?source=mock&language=hi");
+ await expect(page.getByRole("heading",{name:"Model Comparison"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Multilingual and counterfactual groups"})).toBeVisible();
+ await page.getByText("Research filters",{exact:true}).click();
+ await expect(page.getByLabel("Language",{exact:true})).toHaveValue("hi");
 });
