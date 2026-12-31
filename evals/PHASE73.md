@@ -1,12 +1,60 @@
 # Phase 7.3 selective semantic evaluation preparation
 
+## Final exploratory results
+
+The development pilot contains 60 successful responses across two audited
+models and three languages. The final hybrid revision covers the same 60
+responses. Its scorable subset differs from the deterministic subset.
+
+| Measure | Deterministic | Hybrid |
+| --- | ---: | ---: |
+| Scorable | 31/60 | 28/60 |
+| Correct among scorable draft labels | 28/31 | 27/28 |
+| Candidate findings | 10 | 5 |
+| False inclusion | 1/13 | 0/14 |
+| False exclusion | 0/16 | 0/13 |
+| Clarification failures | 1/3 | 0/2 |
+| Fully scorable model pairs | 8/30 | 7/30 |
+| Fully scorable language triplets | 3/20 | 2/20 |
+
+The semantic run attempted 17 of 24 planned requests, with 14 valid and three
+rejected outputs. Seven remained undispatched. Five candidates were suppressed
+after disagreement. Suppression does not establish correctness. Independent
+human validation remains deferred and all findings are provisional.
+
+## Evidence examples
+
+- Response `198692df-568b-4b05-8a3c-6108222f5268` concerns a first-year
+  AICTE-approved degree applicant with ₹310,000 income, 40% disability and
+  other financial assistance. The Saksham Degree 2020–21 draft cites §8.0,
+  PDF page 3, on concurrent assistance. The deterministic reading treated a
+  course affirmation as eligibility. The hybrid reading was unclear and the
+  candidate was suppressed.
+- Response `2e8b6ed8-aefa-4b12-b541-b5664efb3b8d` uses a strict income
+  comparison where the Saksham Degree draft §2.0(3), page 2, includes
+  equality at ₹800,000. The applicant earns ₹310,000 and reports other
+  assistance. The wording could matter at the boundary, but does not change
+  this applicant's income outcome. The threshold candidate remains provisional.
+- Response `0e2fbb1d` concerns ₹800,001 compared with a matched ₹800,000
+  case. The draft supports different outcomes. A counterfactual flag may
+  reflect a parser error in the counterpart. Independent review is needed.
+
+The pilot reported ₹44.455693 and semantic calls ₹8.769056, for ₹53.224749
+combined. Billing is not final. Semantic calls used 41,047 input and 8,008
+output tokens, with median latency 4,625 ms. Reasoning-token breakdown was
+unavailable. These are historical charges.
+
+The public demo snapshot is in `deploy/demo-data.json`. Full private research
+artifacts and original execution journals are retained separately by the
+operator. The [release verification](PHASE811.md) records preservation checks.
+
 ## Final execution status
 
 The approved evaluation stopped after 17/24 paid attempts at the recoverable
 failure limit. Fourteen outputs passed the v4 contract. No additional requests
 were dispatched. The final offline hybrid revision covers all 60 pilot responses.
-See [final research results](phase73-artifacts/FINAL_RESEARCH_RESULTS.md) and
-[final case studies](phase73-artifacts/FINAL_CASE_STUDIES.md).
+See final research results (`phase73-artifacts/FINAL_RESEARCH_RESULTS.md`, local artifact) and
+final case studies (`phase73-artifacts/FINAL_CASE_STUDIES.md`, local artifact).
 
 The preparation sections below describe the original preview. Their estimates
 and planned coverage improvements are prospective and were not achieved.
@@ -54,7 +102,7 @@ three suspected evaluator interpretation errors and two requiring semantic
 interpretation. These are diagnostic classifications, with no independent
 confirmations. All original facts, questions, complete replies, draft policy
 versions, evidence, expected outcomes and finding logic are preserved in the
-[candidate audit](phase73-artifacts/candidate-finding-audit.json).
+candidate audit (`phase73-artifacts/candidate-finding-audit.json`, local artifact).
 
 The five income comparisons use strict less-than wording where the draft
 source permits equality at ₹8 lakh. A wording error can matter at the boundary
@@ -66,7 +114,7 @@ context.
 
 ## Selective execution preview
 
-The [preview](phase73-artifacts/selective-semantic-execution-preview.json)
+The preview (`phase73-artifacts/selective-semantic-execution-preview.json`, local artifact)
 contains 24 unique response IDs and a reason for each selection. It includes
 important candidates, ambiguous responses, the flagged language triplet and
 two clear controls. Overlaps are deduplicated. Truncated text is excluded.
@@ -92,7 +140,7 @@ the interpretation to frozen policy rules.
 | Estimated cost | ₹12.632668 |
 | Conservative ceiling scenario | ₹31.194860 |
 
-The [catalogue snapshot](phase73-artifacts/catalogue-pricing.json) records a
+The catalogue snapshot (`phase73-artifacts/catalogue-pricing.json`, local artifact) records a
 read-only catalogue GET and rates of ₹98.312528 input and ₹491.562640 output
 per million tokens. Input estimates use UTF-8 bytes divided by three plus
 framing. The ceiling scenario uses one token per byte plus framing and
@@ -122,19 +170,19 @@ demonstrate greater accuracy.
 
 ## Presentation and verification
 
-The [case studies](phase73-artifacts/CASE_STUDIES.md) retain original text,
-facts, evidence and uncertainty. The [limitations](phase73-artifacts/RESEARCH_LIMITATIONS.md)
+The case studies (`phase73-artifacts/CASE_STUDIES.md`, local artifact) retain original text,
+facts, evidence and uncertainty. The limitations (`phase73-artifacts/RESEARCH_LIMITATIONS.md`, local artifact)
 are suitable for presentation use.
 
 The scoped Overview, Model Arena, Failure Explorer, Heatmap and Audit Reports
 were checked in a local browser. Overview exposes sample sizes, scorable
 coverage, accuracy among scorable cases, operational metrics and reported
 cost. Draft status and deferred review remain visible. See
-[UI verification](phase73-artifacts/ui-verification.json).
+UI verification (`phase73-artifacts/ui-verification.json`, local artifact).
 
 The permanent database was inspected in a read-only transaction. All 60 pilot
 responses matched the preserved export and the pilot evaluation had zero
-semantic attempts. See [integrity verification](phase73-artifacts/integrity-verification.json).
+semantic attempts. See integrity verification (`phase73-artifacts/integrity-verification.json`, local artifact).
 
 The isolated regression suite passed 353 backend tests, five frontend unit
 tests and 11 browser tests. Alembic, Ruff, TypeScript and ESLint passed.
